@@ -106,6 +106,25 @@ html.pseudo-fs{overflow:hidden}
  #topBtns{top:70px;bottom:auto}
  #toast{top:132px}
 }
+
+/* updates feed */
+#updates{top:150px;left:10px;width:262px;max-width:72vw;background:rgba(10,18,32,.66);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px 10px;color:#fff;z-index:6}
+#updates h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center}
+#updates h4 button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:3px 8px;font-weight:800;cursor:pointer}
+#updateList{display:flex;flex-direction:column;gap:5px;max-height:196px;overflow:hidden}
+#updates.expanded #updateList{max-height:46vh;overflow-y:auto}
+.upd{background:rgba(255,255,255,.09);border-left:4px solid #ffd54a;border-radius:9px;padding:6px 8px;font-size:12px;line-height:1.35;animation:updIn .3s ease}
+.upd.kill{border-color:#ff5d6c}.upd.good{border-color:#2ee6a8}.upd.elim{border-color:#ff1744;background:rgba(255,23,68,.22);font-weight:800}
+.upd.leader{border-color:#ffd54a}.upd.warn{border-color:#ff9800}.upd .ut{opacity:.65;font-size:10px;font-weight:800}
+@keyframes updIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+#banner{top:24%;left:50%;transform:translate(-50%,-50%) scale(.9);text-align:center;background:rgba(160,10,35,.88);border:2px solid #ffd54a;color:#fff;border-radius:20px;padding:18px 28px;font-size:clamp(20px,4.5vw,38px);font-weight:900;line-height:1.25;opacity:0;pointer-events:none;transition:all .25s;z-index:9;max-width:92vw;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner small{display:block;font-size:clamp(13px,2vw,18px);font-weight:800;opacity:.92}
+#danger{top:118px;left:50%;transform:translateX(-50%);background:rgba(200,20,40,.88);color:#fff;border-radius:99px;padding:7px 16px;font-weight:900;font-size:13px;display:none;z-index:7;white-space:nowrap;max-width:94vw}
+#danger.show{display:block;animation:dangerPulse .7s infinite alternate}
+@keyframes dangerPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
+#revenge{bottom:150px;left:10px;background:rgba(90,20,120,.78);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:6px 12px;font-weight:900;font-size:12px;display:none;z-index:6}
+@media(max-width:700px){#updates{top:150px;width:205px;padding:6px 8px}#updateList{max-height:132px}.upd{font-size:10.5px;padding:5px 7px}#danger{top:auto;bottom:196px;font-size:11px}#revenge{bottom:140px}}
 </style>
 </head>
 <body>
@@ -134,6 +153,10 @@ html.pseudo-fs{overflow:hidden}
   <button class="btn ghost fsBtn fsHud" type="button">⛶ Fullscreen</button>
 </div>
 <div class="hud" id="toast"></div>
+<div class="hud" id="updates"><h4>📢 UPDATES <button id="updToggle" type="button">History</button></h4><div id="updateList"><div class="upd">Match updates will appear here</div></div></div>
+<div class="hud" id="banner"></div>
+<div class="hud" id="danger"></div>
+<div class="hud" id="revenge"></div>
 <div class="hud" id="ranking"><h4>🏆 LIVE RANKING</h4><div id="rankList">Join the room…</div></div>
 <div class="hud" id="chatFeed"></div>
 <div class="hud" id="chatBar"><button data-emoji="😂">😂</button><button data-emoji="🔥">🔥</button><button data-emoji="👏">👏</button><button data-emoji="😱">😱</button><button data-emoji="🏆">🏆</button><button data-emoji="🕳️">🕳️</button></div>
@@ -180,6 +203,7 @@ var remotePlayers={},supaChannel=null,myId='p'+Math.random().toString(36).slice(
 var BOT_DEFS=[{name:'RajaHole',emoji:'👑',color:0xff4d6d},{name:'ChaiQueen',emoji:'☕',color:0xff8fab},{name:'TurboBhai',emoji:'🏍️',color:0x38b6ff},{name:'MomoKing',emoji:'🥟',color:0xffb020},{name:'DelhiDon',emoji:'🕶️',color:0x9b5cff},{name:'PandaPlayz',emoji:'🐼',color:0x38d9a9},{name:'RocketRani',emoji:'🚀',color:0xff6b35}];
 var keys={},joyVec={x:0,y:0};
 var playing=false,paused=false,soundOn=true,audioCtx=null;
+var killStreak=0,revengeName=null,lastLeader=null,lastLeaderAt=0,playerMilestone=0,dangerTimer=0,bannerTimer=null;
 var score=0,lives=20,level=1,elapsed=0,combo=1,comboTimer=0,eaten=0,invuln=0,dayT=0.32,toastTimer=0;
 var matchLeft=MATCH_SECONDS,matchEnded=false,warned300=false,warned60=false,lastCountSec=-1;
 var camShake=0,generatedObjects=0,exploredChunks=0,lastChunkKey='',bumpTimer=0;
@@ -318,7 +342,7 @@ function init(){
   playerLabel=makeLabel('⭐ You',0xffc93d);scene.add(playerLabel);
   for(var i=0;i<7;i++){
     var def=BOT_DEFS[i],e=makeHole(def.color,false);
-    e.name=def.name;e.emoji=def.emoji;e.isBot=true;e.score=0;e.lives=20;e.active=true;e.invuln=0;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=0;
+    e.name=def.name;e.emoji=def.emoji;e.isBot=true;e.score=0;e.lives=20;e.active=true;e.eliminated=false;e.elimRank=null;e.streak=0;e.milestone=0;e.invuln=0;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=0;
     e.pos=new THREE.Vector3(rand(-85,85),0,rand(-85,85));
     e.radius=rand(1.7,2.3);e.angle=rand(0,6.28);e.speed=rand(0.82,0.98);e.wander=rand(1,3);e.think=rand(0,0.4);e.target=null;
     e.label=makeLabel(def.emoji+' '+def.name,def.color);scene.add(e.label);
@@ -1233,6 +1257,7 @@ function bindInput(){
   joy.addEventListener('pointermove',function(e){if(active)handle(e)});
   function end(){active=false;joyVec.x=joyVec.y=0;setKnob(0,0)}
   joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+  $('updToggle').onclick=function(){$('updates').classList.toggle('expanded');$('updToggle').textContent=$('updates').classList.contains('expanded')?'Close':'History'};
   $('playBtn').onclick=function(){audio();startGame()};
   $('againBtn').onclick=function(){audio();startGame()};
   $('pauseBtn').onclick=function(){if(!playing)return;paused=!paused;$('pauseBtn').textContent=paused?'▶ Resume':'⏸ Pause';toast(paused?'Paused':'Go!')};
@@ -1241,21 +1266,80 @@ function bindInput(){
   var saved=localStorage.getItem('cityGobbleName');if(saved)$('playerName').value=saved;
 }
 function toast(msg){var t=$('toast');t.textContent=msg;t.style.opacity=1;toastTimer=2.2}
+function feedSound(type){
+  if(type==='elim'){tone(220,55,0.7,'sawtooth',0.16);setTimeout(function(){tone(440,110,0.5,'square',0.12)},180)}
+  else if(type==='kill')tone(180,60,0.35,'sawtooth',0.13);
+  else if(type==='good'){tone(660,990,0.16,'triangle',0.12);setTimeout(function(){tone(990,1320,0.16,'triangle',0.1)},120)}
+  else if(type==='warn'){tone(880,880,0.18,'square',0.1);setTimeout(function(){tone(880,880,0.18,'square',0.1)},240)}
+  else if(type==='leader')tone(784,1046,0.22,'triangle',0.11);
+}
+function addUpdate(msg,type){
+  var list=$('updateList');if(!list)return;
+  var d=document.createElement('div');d.className='upd '+(type||'');
+  var tm=document.createElement('span');tm.className='ut';tm.textContent=fmtTime(Math.max(0,matchLeft))+' · ';
+  d.appendChild(tm);d.appendChild(document.createTextNode(msg));
+  list.insertBefore(d,list.firstChild);
+  while(list.children.length>30)list.removeChild(list.lastChild);
+  feedSound(type);
+}
+function showBanner(main,sub){
+  var b=$('banner');b.textContent='';b.appendChild(document.createTextNode(main));
+  if(sub){var sm=document.createElement('small');sm.textContent=sub;b.appendChild(sm)}
+  b.classList.add('show');clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(function(){b.classList.remove('show')},3400);
+}
+function aliveCount(){
+  var n=lives>0?1:0;
+  enemyHoles.forEach(function(e){if(!e.eliminated)n++});
+  n+=Object.keys(remotePlayers).length;
+  return n;
+}
+function checkMilestones(){
+  var marks=[3,5,8,12,18,24];
+  marks.forEach(function(m){
+    if(playerRadius>=m&&playerMilestone<m){playerMilestone=m;addUpdate('⭐ You reached '+m+' m hole size!','good');toast('⭐ Size milestone: '+m+' m!')}
+  });
+  enemyHoles.forEach(function(e){
+    if(e.eliminated)return;
+    marks.forEach(function(m){
+      if(e.radius>=m&&(e.milestone||0)<m){e.milestone=m;addUpdate('📏 '+e.emoji+' '+e.name+' reached '+m+' m hole size','leader')}
+    });
+  });
+}
+function checkDanger(dt){
+  dangerTimer-=dt;if(dangerTimer>0)return;dangerTimer=0.25;
+  var worst=null,wd=1e9;
+  function consider(name,x,z,r){
+    if(r>playerRadius*1.12){var d=Math.hypot(playerPos.x-x,playerPos.z-z);if(d<r+20&&d<wd){wd=d;worst={name:name,x:x,z:z,r:r}}}
+  }
+  enemyHoles.forEach(function(e){if(e.active&&!e.eliminated)consider(e.name,e.pos.x,e.pos.z,e.radius)});
+  Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];consider(r.name,r.pos.x,r.pos.z,r.radius||2)});
+  var el=$('danger');
+  if(worst&&playing){
+    var dx=playerPos.x-worst.x,dz=playerPos.z-worst.z;
+    var dir=Math.abs(dx)>Math.abs(dz)?(dx>0?'➡️ go EAST':'⬅️ go WEST'):(dz>0?'⬇️ go SOUTH':'⬆️ go NORTH');
+    el.textContent='⚠️ DANGER! Bigger hole '+worst.name+' ('+worst.r.toFixed(1)+' m) is near — '+dir+' to safety!';
+    el.classList.add('show');
+  }else el.classList.remove('show');
+  var rv=$('revenge');
+  if(revengeName&&playing){rv.textContent='🎯 REVENGE: swallow '+revengeName+' back! (red ring on minimap)';rv.style.display='block'}
+  else rv.style.display='none';
+}
 
 /* ---------- game flow ---------- */
 function startGame(){
   var name=($('playerName').value||'Player').trim().slice(0,16)||'Player';
   localStorage.setItem('cityGobbleName',name);
-  score=0;lives=20;level=1;elapsed=0;combo=1;comboTimer=0;eaten=0;invuln=1.5;
+  score=0;lives=20;level=1;elapsed=0;killStreak=0;revengeName=null;lastLeader=null;playerMilestone=0;$('updateList').innerHTML='';$('danger').classList.remove('show');$('banner').classList.remove('show');combo=1;comboTimer=0;eaten=0;invuln=1.5;
   matchLeft=MATCH_SECONDS;matchEnded=false;warned300=false;warned60=false;lastCountSec=-1;camShake=0;
   $('matchTimer').classList.remove('danger');
   playerPos.set(0,0,18);playerVel.set(0,0,0);bumpTimer=0;setPlayerRadius(START_R);
   objects.forEach(function(o){respawnObject(o)});
-  enemyHoles.forEach(function(e,i){e.radius=rand(1.7,2.3);e.score=0;e.lives=20;e.invuln=2;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=120;var ba=i/7*6.28;e.pos.set(Math.cos(ba)*rand(62,95),0,18+Math.sin(ba)*rand(62,95));e.group.position.copy(e.pos);updateHoleVisual(e,e.radius)});
+  enemyHoles.forEach(function(e,i){e.radius=rand(1.7,2.3);e.score=0;e.lives=20;e.eliminated=false;e.elimRank=null;e.streak=0;e.milestone=0;e.active=true;e.group.visible=true;e.label.visible=true;e.invuln=2;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=120;var ba=i/7*6.28;e.pos.set(Math.cos(ba)*rand(62,95),0,18+Math.sin(ba)*rand(62,95));e.group.position.copy(e.pos);updateHoleVisual(e,e.radius)});
   setLabel(playerLabel,'⭐ '+name,0xffc93d);renderLobby();updateRanking();
   $('startScreen').style.display='none';$('overScreen').style.display='none';
   playing=true;paused=false;$('pauseBtn').textContent='⏸ Pause';
-  toast('⏱️ 30-minute match! Biggest hole at the end is No.1 🏆');chatFeed('🏁 Match started — 8 players, 30 minutes, biggest hole wins!');
+  toast('⏱️ 30-minute match! Biggest hole at the end is No.1 🏆');addUpdate('🏁 Match started — 8 players, 20 lives each, biggest hole in 30 min is No.1','leader');
   updateHUD();
 }
 function loseLife(enemy){
@@ -1277,12 +1361,25 @@ function loseLife(enemy){
   camShake=Math.min(1.2,camShake+0.7);spawnParticles(playerPos.x,1,playerPos.z,26,0xff5d6c,5,6);
   combo=1;
   updateHUD();updateRanking();
-  if(lives<=0){endMatch('lives')}
-  else toast('💥 '+(enemy&&enemy.name?enemy.name:'A rival')+' swallowed you! -1 LIFE · Size '+playerRadius.toFixed(1)+' m · '+lives+' lives left');
+  var killerName=(enemy&&enemy.name?enemy.name:'A rival');
+  killStreak=0;revengeName=killerName;
+  addUpdate('💥 '+killerName+' destroyed YOU! You lost 1 life — ❤️ '+lives+' lives left','kill');
+  if(supaChannel)supaChannel.send({type:'broadcast',event:'kill',payload:{killer:killerName,victim:localStorage.getItem('cityGobbleName')||'Player',victimId:myId,livesLeft:lives,eliminated:lives<=0}});
+  if(lives<=0){
+    addUpdate('☠️ YOU ARE ELIMINATED! All 20 lives gone — final rank #'+(aliveCount()+1),'elim');
+    showBanner('☠️ YOU ARE ELIMINATED!','All 20 lives gone · destroyed by '+killerName);
+    endMatch('lives');
+  }
+  else toast('💥 '+killerName+' swallowed you! -1 LIFE · '+lives+' lives left · 🎯 Revenge target set!');
   return true;
 }
 function finalStandings(){
-  return roomPlayers().sort(function(a,b){return (b.radius-a.radius)||(b.score-a.score)});
+  return roomPlayers().sort(function(a,b){
+    if(a.eliminated&&!b.eliminated)return 1;
+    if(!a.eliminated&&b.eliminated)return -1;
+    if(a.eliminated&&b.eliminated)return (a.elimRank||99)-(b.elimRank||99);
+    return (b.radius-a.radius)||(b.score-a.score);
+  });
 }
 function endMatch(reason){
   if(matchEnded)return;matchEnded=true;playing=false;updateHUD();
@@ -1297,7 +1394,7 @@ function endMatch(reason){
     return '<div class="pod p'+(idx+1)+'"><div class="face">'+p.emoji+'</div><div>'+medals[idx]+'</div><div class="pname">'+esc(p.name)+(p.me?' (You)':'')+'</div><div class="psize">🕳️ '+p.radius.toFixed(1)+' m<br>'+Math.round(p.score).toLocaleString()+' pts</div></div>';
   }).join('');
   $('finalRank').innerHTML='<b>🏁 Final ranking — biggest hole first</b><br>'+list.map(function(p,i){
-    return '<div class="'+(p.me?'me':'')+'">'+(i+1)+'. '+p.emoji+' '+esc(p.name)+(p.me?' (You)':'')+' — 🕳️ '+p.radius.toFixed(1)+' m · '+Math.round(p.score).toLocaleString()+' pts</div>';
+    return '<div class="'+(p.me?'me':'')+'">'+(p.eliminated?'☠️ ':'')+(i+1)+'. '+p.emoji+' '+esc(p.name)+(p.me?' (You)':'')+' — 🕳️ '+p.radius.toFixed(1)+' m · '+Math.round(p.score).toLocaleString()+' pts'+(p.eliminated?' · ELIMINATED (20 lives gone)':' · ❤️ '+(p.lives!==undefined?p.lives:'-')+' lives left')+'</div>';
   }).join('');
   $('overScreen').style.display='flex';
   if(winner.me){levelUp();setTimeout(levelUp,450);spawnParticles(playerPos.x,3,playerPos.z,90,0xffd54a,7,9)}
@@ -1354,9 +1451,9 @@ function updateHUD(){
 
 /* ---------- room: lobby, live ranking, chat, real players via Supabase Realtime + bot fill ---------- */
 function roomPlayers(){
-  var list=[{name:localStorage.getItem('cityGobbleName')||'You',emoji:'⭐',score:score,me:true,radius:playerRadius}];
-  Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];list.push({name:r.name,emoji:'🌐',score:r.score||0,radius:r.radius||2})});
-  enemyHoles.forEach(function(e){if(e.active)list.push({name:e.name,emoji:e.emoji,score:e.score,bot:true,radius:e.radius})});
+  var list=[{name:localStorage.getItem('cityGobbleName')||'You',emoji:'⭐',score:score,me:true,radius:playerRadius,lives:lives,eliminated:lives<=0&&matchEnded}];
+  Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];list.push({name:r.name,emoji:'🌐',score:r.score||0,radius:r.radius||2,lives:r.lives})});
+  enemyHoles.forEach(function(e){list.push({name:e.name,emoji:e.emoji,score:e.score,bot:true,radius:e.radius,lives:e.lives,eliminated:e.eliminated,elimRank:e.elimRank})});
   return list;
 }
 function renderLobby(){
@@ -1368,10 +1465,14 @@ function renderLobby(){
   }).join('');
 }
 function updateRanking(){
-  var list=roomPlayers().sort(function(a,b){return (b.radius-a.radius)||(b.score-a.score)});
+  var list=finalStandings();
   $('rankList').innerHTML=list.map(function(p,i){
-    return '<div class="'+(p.me?'me':'')+'">'+(i===0?'👑':(i+1)+'.')+' '+p.emoji+' '+esc(p.name)+' — 🕳️'+p.radius.toFixed(1)+'m</div>';
+    return '<div class="'+(p.me?'me':'')+'"'+(p.eliminated?' style="opacity:.55;text-decoration:line-through"':'')+'>'+(p.eliminated?'☠️':i===0?'👑':(i+1)+'.')+' '+p.emoji+' '+esc(p.name)+' — 🕳️'+p.radius.toFixed(1)+'m'+(p.lives!==undefined?' ❤️'+p.lives:'')+(p.eliminated?' OUT #'+(p.elimRank||i+1):'')+'</div>';
   }).join('');
+  if(playing&&list.length&&!list[0].eliminated){
+    if(lastLeader&&lastLeader!==list[0].name&&elapsed-lastLeaderAt>5){lastLeaderAt=elapsed;addUpdate('👑 New leader! '+list[0].emoji+' '+list[0].name+' is now No.1 ('+list[0].radius.toFixed(1)+' m)','leader')}
+    lastLeader=list[0].name;
+  }
 }
 function chatFeed(msg){
   var f=$('chatFeed');f.textContent=msg;f.style.opacity=1;
@@ -1395,11 +1496,17 @@ function joinRealtime(){
         var hole=makeHole(0x2ee6a8,false);scene.add(hole.group);
         var label=makeLabel('🌐 '+d.name,0x2ee6a8);scene.add(label);
         r=remotePlayers[d.id]={hole:hole,label:label,pos:new THREE.Vector3(d.x,0,d.z),name:d.name,score:d.score,radius:d.radius,seen:Date.now()};
-        chatFeed('🌐 '+d.name+' joined the room! A bot left to make space.');renderLobby();
+        addUpdate('🌐 '+d.name+' joined the room! A bot left to make space.','good');renderLobby();
       }
       r.pos.set(d.x,0,d.z);r.name=d.name;r.score=d.score;r.radius=d.radius;r.seen=Date.now();
     });
     supaChannel.on('broadcast',{event:'chat'},function(msg){chatFeed('🌐 '+msg.payload.name+': '+msg.payload.emoji)});
+    supaChannel.on('broadcast',{event:'kill'},function(msg){
+      var d=msg.payload;if(!d)return;
+      if(d.victimId===myId)return; /* own death already shown locally */
+      if(d.eliminated){addUpdate('☠️ '+d.killer+' ELIMINATED '+d.victim+'! All 20 lives gone','elim');showBanner('☠️ '+d.victim+' ELIMINATED!','Destroyed by '+d.killer)}
+      else addUpdate('💥 '+d.killer+' destroyed '+d.victim+'! '+d.victim+' lost 1 life — ❤️ '+d.livesLeft+' lives left','kill');
+    });
     supaChannel.subscribe(function(status){
       if(status==='SUBSCRIBED')supaChannel.track({name:localStorage.getItem('cityGobbleName')||'Player',online_at:new Date().toISOString()});
     });
@@ -1416,7 +1523,13 @@ function updateRemotes(dt){
     if(playing&&invuln<=0){
       var d=Math.hypot(playerPos.x-r.pos.x,playerPos.z-r.pos.z);
       if(d<(r.radius||2)*0.85&&(r.radius||2)>playerRadius*1.12)loseLife({name:r.name});
-      else if(d<playerRadius*0.85&&playerRadius>(r.radius||2)*1.15){gulp(true);addScore(600,true);grow((r.radius||2)*(r.radius||2)*0.22);toast('🕳️ You swallowed 🌐 '+r.name+'! +600');invuln=2}
+      else if(d<playerRadius*0.85&&playerRadius>(r.radius||2)*1.15&&!r.deadCooldown){
+        r.deadCooldown=Date.now()+4000;gulp(true);addScore(600,true);grow((r.radius||2)*(r.radius||2)*0.22);invuln=2;killStreak++;
+        addUpdate('🕳️ YOU destroyed 🌐 '+r.name+'! +600'+(killStreak>=2?' · 🔥 '+killStreak+' kill streak!':''),'good');
+        if(revengeName===r.name){addUpdate('🎯 REVENGE DONE! You swallowed '+r.name+' back!','good');revengeName=null}
+        toast('🕳️ You destroyed 🌐 '+r.name+'! +600');
+        if(supaChannel)supaChannel.send({type:'broadcast',event:'kill',payload:{killer:localStorage.getItem('cityGobbleName')||'Player',victim:r.name,victimId:id,livesLeft:'?',eliminated:false}});
+      }
     }
   });
 }
@@ -1679,20 +1792,30 @@ function updatePeopleCars(dt,t){
     if(Math.random()<dt*2.2)spawnParticles(g.position.x-Math.sin(g.rotation.y)*2.4,0.55,g.position.z-Math.cos(g.rotation.y)*2.4,2,0x9aa5ad,0.7,1.4);
   });
 }
-function botRespawn(e,byName){
+function botRespawn(e,byName,byEmoji){
+  if(e.eliminated)return;
   var oldR=e.radius;
-  e.lives=Math.max(0,(e.lives||20)-1);
+  e.lives=Math.max(0,(e.lives||20)-1);e.streak=0;
   e.radius=Math.max(START_R,Math.min(2.0,oldR*0.35));   /* eaten bot restarts small */
   e.invuln=3.5;e.eatCooldown=1.2;e.curSpeed=0;e.huntCooldown=Math.max(e.huntCooldown||0,20);
   var ba2=Math.random()*6.28;e.pos.set(playerPos.x+Math.cos(ba2)*rand(60,95),0,playerPos.z+Math.sin(ba2)*rand(60,95));e.target=null;
   e.group.position.copy(e.pos);updateHoleVisual(e,e.radius);updateRanking();
-  if(byName)chatFeed('🕳️ '+byName+' swallowed '+e.emoji+' '+e.name+'! Size reset to '+e.radius.toFixed(1)+' m ('+e.lives+' lives left)');
-  if(e.lives<=0){e.lives=20;e.score=Math.round(e.score*0.5);chatFeed('♻️ '+e.name+' restarted with 20 lives')}
+  if(byName){
+    var isMe=byName===(localStorage.getItem('cityGobbleName')||'You');
+    addUpdate('💥 '+(byEmoji?byEmoji+' ':'')+byName+' destroyed '+e.emoji+' '+e.name+'! '+e.name+' lost 1 life — ❤️ '+e.lives+' lives left',isMe?'good':'kill');
+    if(isMe&&revengeName===e.name){addUpdate('🎯 REVENGE DONE! You swallowed '+e.name+' back!','good');revengeName=null}
+  }
+  if(e.lives<=0){
+    e.eliminated=true;e.elimRank=aliveCount()+1;e.active=false;e.group.visible=false;e.label.visible=false;
+    addUpdate('☠️ '+e.emoji+' '+e.name+' ELIMINATED! All 20 lives gone — finished rank #'+e.elimRank,'elim');
+    showBanner('☠️ '+e.name+' ELIMINATED!','All 20 lives gone · Rank #'+e.elimRank+(byName?' · destroyed by '+byName:''));
+    updateRanking();
+  }
 }
 function updateEnemies(dt,t){
   var remoteCount=Object.keys(remotePlayers).length;
   enemyHoles.forEach(function(e,idx){
-    e.active=idx<Math.max(0,7-remoteCount);
+    e.active=!e.eliminated&&idx<Math.max(0,7-remoteCount);
     e.group.visible=e.active;e.label.visible=e.active;
     if(!e.active)return;
     if(e.invuln>0)e.invuln-=dt;
@@ -1757,14 +1880,16 @@ function updateEnemies(dt,t){
     enemyHoles.forEach(function(o){
       if(o===e||!o.active||o.invuln>0)return;
       var d=Math.hypot(e.pos.x-o.pos.x,e.pos.z-o.pos.z);
-      if(elapsed>45&&d<e.radius*0.72&&e.radius>o.radius*1.25){e.score+=600;growBot(e,o.radius*0.35);e.eatCooldown=1.6;botRespawn(o,e.name)}
+      if(elapsed>45&&d<e.radius*0.72&&e.radius>o.radius*1.25){e.score+=600;e.streak=(e.streak||0)+1;growBot(e,o.radius*0.35);e.eatCooldown=1.6;botRespawn(o,e.name,e.emoji);if(e.streak>=2&&!o.eliminated)addUpdate('🔥 '+e.emoji+' '+e.name+' is on a '+e.streak+' kill streak!','warn')}
     });
     var pd=Math.hypot(playerPos.x-e.pos.x,playerPos.z-e.pos.z);
     if(pd<e.radius*0.85&&e.radius>playerRadius*1.12&&invuln<=0){if(loseLife(e)){e.score+=600;e.huntCooldown=45;growBot(e,playerRadius*0.2)}}
     else if(pd<playerRadius*0.85&&playerRadius>e.radius*1.15&&invuln<=0&&e.invuln<=0){
       gulp(true);eatSound('person',2,true);addScore(600,true);grow(e.radius*e.radius*0.22);spawnParticles(e.pos.x,1.5,e.pos.z,34,0xffd54a,6,7);camShake=Math.min(1.2,camShake+0.5);
-      toast('🕳️ You swallowed '+e.emoji+' '+e.name+'! +600');
-      botRespawn(e,localStorage.getItem('cityGobbleName')||'You');
+      killStreak++;
+      toast('🕳️ You destroyed '+e.emoji+' '+e.name+'! +600'+(killStreak>=2?' · 🔥 '+killStreak+' streak':'' ));
+      botRespawn(e,localStorage.getItem('cityGobbleName')||'You','⭐');
+      if(killStreak>=2)addUpdate('🔥 YOU are on a '+killStreak+' kill streak!','good');
     }
   });
   updateRemotes(dt);
@@ -1801,6 +1926,17 @@ function drawMinimap(){
   }
   enemyHoles.forEach(function(e){if(e.active)dot(e.pos.x,e.pos.z,Math.max(4,e.radius*0.75),'#'+new THREE.Color(BOT_DEFS[enemyHoles.indexOf(e)].color).getHexString())});
   Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];dot(r.pos.x,r.pos.z,Math.max(4,(r.radius||2)*0.75),'#2ee6a8')});
+  if(revengeName){
+    var rvBot=enemyHoles.filter(function(e){return e.name===revengeName&&e.active})[0];
+    var rvPos=rvBot?rvBot.pos:null;
+    if(!rvPos)Object.keys(remotePlayers).forEach(function(id){if(remotePlayers[id].name===revengeName)rvPos=remotePlayers[id].pos});
+    if(rvPos){
+      var rpx=S/2+(rvPos.x-playerPos.x)/RANGE*S,rpz=S/2+(rvPos.z-playerPos.z)/RANGE*S;
+      rpx=clamp(rpx,14,S-14);rpz=clamp(rpz,14,S-14);
+      x.strokeStyle='#ff1744';x.lineWidth=4;x.beginPath();x.arc(rpx,rpz,13+Math.sin(performance.now()/180)*3,0,6.29);x.stroke();
+      x.fillStyle='#fff';x.font='bold 15px Arial';x.fillText('🎯',rpx-8,rpz-16);
+    }
+  }
   dot(playerPos.x,playerPos.z,Math.max(5,playerRadius*0.8),'#ffd54a');
   x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(S/2,S/2,Math.max(5,playerRadius*0.8),0,6.29);x.stroke();
   x.fillStyle='rgba(255,255,255,.9)';x.font='bold 17px Arial';x.fillText('N',S/2-6,20);
@@ -1825,11 +1961,12 @@ function animate(){
     if(playing){
       elapsed+=dt;
       matchLeft=Math.max(0,MATCH_SECONDS-elapsed);
-      if(matchLeft<=300&&!warned300){warned300=true;toast('⏱️ 5 minutes left! Biggest hole wins 🏆');chatFeed('⏱️ 5 minutes left!')}
-      if(matchLeft<=60&&!warned60){warned60=true;toast('⏱️ Last 1 minute! Grow fast! 🔥');chatFeed('🔥 Last minute!')}
+      if(matchLeft<=300&&!warned300){warned300=true;toast('⏱️ 5 minutes left! Biggest hole wins 🏆');addUpdate('⏱️ LAST 5 MINUTES! Biggest hole at time-up is No.1 — grow now!','warn');showBanner('⏱️ LAST 5 MINUTES!','Biggest hole wins 🏆')}
+      if(matchLeft<=60&&!warned60){warned60=true;toast('⏱️ Last 1 minute! Grow fast! 🔥');addUpdate('🔥 LAST 1 MINUTE! Eat everything!','warn');showBanner('🔥 LAST 1 MINUTE!','Grow fast!')}
       if(matchLeft<=10.5&&matchLeft>0){var cs=Math.ceil(matchLeft);if(cs!==lastCountSec){lastCountSec=cs;tone(cs<=3?880:660,cs<=3?880:660,0.14,'triangle',0.12);if(cs<=5)toast('⏱️ '+cs+'…')}}
       if(matchLeft<=0){updateHUD();endMatch('time')}
       if(invuln>0)invuln-=dt;
+      checkDanger(dt);checkMilestones();
       if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=1}
       var iv=inputVector();
       var speed=clamp(15.5-playerRadius*0.38,8,15);
