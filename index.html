@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>City Gobble 3D — Endless Hole</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -45,6 +48,25 @@ input::placeholder{color:rgba(255,255,255,.62)}
 #flash{position:fixed;inset:0;z-index:8;pointer-events:none;background:radial-gradient(circle,transparent 35%,rgba(255,30,50,.62));opacity:0;transition:opacity .15s}
 @media(pointer:coarse){#joy{display:block}#minimap{width:92px;height:92px;bottom:18px}.rules{grid-template-columns:1fr 1fr 1fr}}
 @media(max-width:560px){#stats{min-width:154px;padding:8px 11px}#stats b{font-size:19px}#lives{padding:8px 11px}#hearts{display:none}#topBtns{top:92px}.card{padding:20px}.rule{font-size:11px}}
+
+#ranking{top:170px;right:12px;width:172px;background:rgba(10,18,32,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.65}
+#ranking h4{margin:0 0 5px;font-size:13px;letter-spacing:.6px}
+#ranking .me{color:#ffd54a;font-weight:900}
+#chatBar{bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}
+#chatBar button{font-size:21px;border:1px solid rgba(255,255,255,.3);background:rgba(10,18,32,.62);border-radius:50%;width:46px;height:46px;cursor:pointer}
+#chatFeed{bottom:72px;left:50%;transform:translateX(-50%);text-align:center;font-size:13px;font-weight:800;text-shadow:0 2px 8px #000;pointer-events:none;max-width:92vw}
+#lobby{text-align:left;background:rgba(255,255,255,.07);border-radius:16px;padding:13px 16px;margin-top:14px}
+#lobby h3{margin:0 0 7px;text-align:center}
+#lobbyList{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;font-size:14px;line-height:1.5}
+@media(max-width:560px){#ranking{top:150px;width:132px;font-size:11px;padding:8px}#chatBar button{width:40px;height:40px;font-size:18px}#chatFeed{bottom:118px}}
+
+/* ===== Fullscreen (iPhone/iPad/Android/PC/TV) ===== */
+.fsBtn{cursor:pointer}
+body.pseudo-fs{position:fixed;inset:0;width:100%;height:100dvh;overflow:hidden}
+html.pseudo-fs{overflow:hidden}
+#fsHint{position:fixed;z-index:60;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,560px);background:rgba(8,16,28,.88);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:10px 16px;font-size:14px;font-weight:700;text-align:center;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s}
+#fsHint.show{opacity:1}
+@media(max-width:560px){#topBtns{top:auto;bottom:118px;right:12px;gap:5px}#topBtns .btn{padding:7px 8px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -67,22 +89,27 @@ input::placeholder{color:rgba(255,255,255,.62)}
 <div class="hud" id="topBtns">
   <button class="btn ghost" id="soundBtn">🔊 Sound</button>
   <button class="btn ghost" id="pauseBtn">⏸ Pause</button>
+  <button class="btn ghost fsBtn fsHud" type="button">⛶ Fullscreen</button>
 </div>
 <div class="hud" id="toast"></div>
+<div class="hud" id="ranking"><h4>🏆 LIVE RANKING</h4><div id="rankList">Join the room…</div></div>
+<div class="hud" id="chatFeed"></div>
+<div class="hud" id="chatBar"><button data-emoji="😂">😂</button><button data-emoji="🔥">🔥</button><button data-emoji="👏">👏</button><button data-emoji="😱">😱</button><button data-emoji="🏆">🏆</button><button data-emoji="🕳️">🕳️</button></div>
 <canvas class="hud" id="minimap" width="236" height="236"></canvas>
 <div id="joy"><div id="knob"></div></div>
 
 <div class="overlay" id="startScreen">
   <div class="card">
     <h1>CITY <span>GOBBLE</span> 3D</h1>
-    <p class="sub">You are the hungry hole. Swallow cones, people, cars and whole buildings. Grow bigger, dodge rival holes, and survive in endless mode.</p>
+    <p class="sub">You are the hungry hole. Swallow cones, people, cars and whole buildings. Grow bigger, battle 7 rival players, and survive in endless mode.</p>
     <div class="rules">
       <div class="rule"><b>🕳️</b>Eat small things first to grow</div>
       <div class="rule"><b>❤️ 20</b>20 lives before restart</div>
       <div class="rule"><b>♾️</b>Endless city, endless timer</div>
     </div>
+    <div id="lobby"><h3>👥 PLAYER ROOM — 8 PLAYERS</h3><div id="lobbyList"></div><p class="small" style="text-align:center;margin:8px 0 0">Real online players join this room when available. If no real players are online, bot players fill the room so the match is always full.</p></div>
     <input id="playerName" maxlength="16" placeholder="Your name for leaderboard">
-    <div class="row"><button class="btn" id="playBtn" style="font-size:19px;padding:14px 30px">▶ START EATING</button></div>
+    <div class="row"><button class="btn" id="playBtn" style="font-size:19px;padding:14px 30px">▶ START EATING</button><button class="btn ghost fsBtn" type="button" style="font-size:16px;padding:14px 22px">⛶ Fullscreen</button></div>
     <p class="small">Keyboard: WASD / Arrow keys · Mobile: drag joystick<br>A bigger rival hole can swallow you — that costs 1 life.</p>
     <div id="board"><h3>🏆 Leaderboard — Top 10</h3><div class="small" id="boardNote" style="text-align:center">Loading…</div><ol id="boardList"></ol></div>
   </div>
@@ -98,12 +125,15 @@ input::placeholder{color:rgba(255,255,255,.62)}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 'use strict';
 var WORLD=116, START_R=1.6, MAX_R=19;
 var scene,camera,renderer,sun,hemi,clock;
-var player,playerRim,playerSwirl,enemyHoles=[],objects=[],people=[],cars=[],lamps=[];
+var player,playerRim,playerSwirl,enemyHoles=[],objects=[],people=[],cars=[],lamps=[],trafficLights=[],fountains=[],waterMats=[];
+var remotePlayers={},supaChannel=null,myId='p'+Math.random().toString(36).slice(2,9),rankTimer=0,chatTimer=5,broadcastTimer=0,playerLabel=null;
+var BOT_DEFS=[{name:'RajaHole',emoji:'👑',color:0xff4d6d},{name:'ChaiQueen',emoji:'☕',color:0xff8fab},{name:'TurboBhai',emoji:'🏍️',color:0x38b6ff},{name:'MomoKing',emoji:'🥟',color:0xffb020},{name:'DelhiDon',emoji:'🕶️',color:0x9b5cff},{name:'PandaPlayz',emoji:'🐼',color:0x38d9a9},{name:'RocketRani',emoji:'🚀',color:0xff6b35}];
 var keys={},joyVec={x:0,y:0};
 var playing=false,paused=false,soundOn=true,audioCtx=null;
 var score=0,lives=20,level=1,elapsed=0,combo=1,comboTimer=0,eaten=0,invuln=0,dayT=0.32,toastTimer=0;
@@ -183,13 +213,16 @@ function init(){
 
   buildCity();
   player=makeHole(0xffc93d,true);scene.add(player.group);
-  var cols=[0xff4d6d,0x38b6ff,0x9b5cff];
-  for(var i=0;i<3;i++){
-    var e=makeHole(cols[i],false);
-    e.pos=new THREE.Vector3(rand(-80,80),0,rand(-80,80));
-    e.radius=rand(2.2,4.2);e.angle=rand(0,6.28);e.speed=rand(5,8);e.wander=rand(1,3);
+  playerLabel=makeLabel('⭐ You',0xffc93d);scene.add(playerLabel);
+  for(var i=0;i<7;i++){
+    var def=BOT_DEFS[i],e=makeHole(def.color,false);
+    e.name=def.name;e.emoji=def.emoji;e.isBot=true;e.score=Math.round(rand(200,1800));e.lives=20;e.active=true;e.invuln=0;
+    e.pos=new THREE.Vector3(rand(-85,85),0,rand(-85,85));
+    e.radius=rand(1.9,4.4);e.angle=rand(0,6.28);e.speed=rand(6.5,9.5);e.wander=rand(1,3);e.think=rand(0,0.4);e.target=null;
+    e.label=makeLabel(def.emoji+' '+def.name,def.color);scene.add(e.label);
     enemyHoles.push(e);scene.add(e.group);
   }
+  renderLobby();updateRanking();joinRealtime();
   updateHoleVisual(player,playerRadius);
   enemyHoles.forEach(function(e){updateHoleVisual(e,e.radius);e.group.position.copy(e.pos)});
 
@@ -244,6 +277,21 @@ var MAT={
   glass:new THREE.MeshStandardMaterial({color:0x9fd4e8,roughness:0.15,metalness:0.3,transparent:true,opacity:0.75})
 };
 
+function makeLabel(text,color){
+  var c=document.createElement('canvas');c.width=512;c.height=112;var x=c.getContext('2d');
+  x.fillStyle='rgba(8,14,28,.72)';var r=42;x.beginPath();x.moveTo(70,8);x.lineTo(442,8);x.quadraticCurveTo(504,8,504,56);x.quadraticCurveTo(504,104,442,104);x.lineTo(70,104);x.quadraticCurveTo(8,104,8,56);x.quadraticCurveTo(8,8,70,8);x.fill();
+  x.strokeStyle='#'+new THREE.Color(color).getHexString();x.lineWidth=7;x.stroke();
+  x.fillStyle='#fff';x.font='900 43px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,58);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  sp.scale.set(9,2,1);sp.renderOrder=20;return sp;
+}
+function setLabel(sp,text,color){var n=makeLabel(text,color);sp.material.map=n.material.map;sp.material.needsUpdate=true}
+function boardTexture(title,sub,bg,fg){
+  var c=document.createElement('canvas');c.width=512;c.height=256;var x=c.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,512,256);x.strokeStyle=fg;x.lineWidth=14;x.strokeRect(10,10,492,236);
+  x.fillStyle=fg;x.textAlign='center';x.font='900 64px Arial';x.fillText(title,256,112);x.font='700 38px Arial';x.fillText(sub,256,182);
+  return new THREE.CanvasTexture(c);
+}
 function buildCity(){
   var groundTex=noiseTexture('#7d8a72',['#6d7c62','#8d9a80','#5f7057','#a8b39a'],3200,256);
   groundTex.repeat.set(28,28);
@@ -293,15 +341,118 @@ function buildCity(){
       addBuilding(x,z,w,d,h);
     }
   }
+  buildDetailedMap();
   // props
   var makers=[makeCone,makeBench,makeTree,makeLamp,makeHydrant,makeBin,makeSign,makeStall,makeTree,makeCone];
-  for(var j=0;j<150;j++){
+  for(var j=0;j<215;j++){
     var m=pick(makers)();
     placeObject(m,randomSpot());
   }
-  for(var c=0;c<16;c++)spawnCar(true);
-  for(var q=0;q<34;q++)spawnPerson(true);
+  for(var c=0;c<22;c++)spawnCar(true);
+  for(var q=0;q<46;q++)spawnPerson(true);
 }
+
+function flatPlane(w,d,color,x,z,y,opacity){
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:color,roughness:1,transparent:opacity!==undefined,opacity:opacity===undefined?1:opacity}));
+  m.rotation.x=-Math.PI/2;m.position.set(x,y||0.055,z);m.receiveShadow=true;scene.add(m);return m;
+
+  flatPlane(58,16,0xc9b18c,0,-80,0.06);
+  makeBoard('🛍️ MARKET','Fresh • Food • Fun','#7a2e1d','#ffe9b0',0,-89,0);
+  for(var ms=0;ms<12;ms++){placeAt(makeStall(),-25+ms*4.6,-83+(ms%2)*6,ms%2?Math.PI:0)}
+  for(var mb=0;mb<10;mb++){placeAt(makeBin(),-24+mb*5.3,-76)}
+  // ---- hospital & school ----
+  makeBoard('🏥 HOSPITAL','City Care 24×7','#ffffff','#d94f4f',80,-48,-Math.PI/2);
+  makeBoard('🏫 SCHOOL','Learn • Play • Grow','#2456a6','#ffffff',-80,16,Math.PI/2);
+  makeBoard('🚌 BUS STOP','City Bus','#f2b134','#222222',16,38,0);
+  makeBoard('🅿️ PARKING','Park Here','#2456a6','#ffffff',48,-16,0);
+  // bus stops: shelter + bench + sign
+  [[16,42],[-42,-16],[74,16]].forEach(function(c){
+    var g=new THREE.Group();g.position.set(c[0],0,c[1]);
+    [-2.6,2.6].forEach(function(x){g.add(cyl(0.1,0.1,3.1,MAT.metal,x,1.55,-1.1))});
+    var roof=box(6.4,0.22,3,new THREE.MeshStandardMaterial({color:0x2e8b8b,roughness:0.7}),0,3.2,0);g.add(roof);
+    var back=box(6.2,2.2,0.12,MAT.glass,0,1.55,-1.25);g.add(back);
+    scene.add(g);registerObject(g,3.1,150,'busstop');
+    placeAt(makeBench(),c[0],c[1]+0.3,0);
+  });
+  // parking lot with bays + parked cars
+  flatPlane(27,20,0x3a3f46,48,-24,0.06);
+  for(var bay=0;bay<7;bay++){flatPlane(0.28,7,0xffffff,36.5+bay*3.8,-28.5,0.085);flatPlane(0.28,7,0xffffff,36.5+bay*3.8,-19.5,0.085)}
+  for(var pc=0;pc<8;pc++){
+    var car=spawnCar(true);var cc=cars[cars.length-1];cc.speed=0;cc.parked=true;
+    car.position.set(38.4+(pc%4)*6.4,0,pc<4?-28.5:-19.5);car.rotation.y=pc<4?0:Math.PI;
+  }
+  // ---- crosswalks + traffic lights at intersections ----
+  var stripeMat=new THREE.MeshBasicMaterial({color:0xf4f4f4});
+  [-64,-32,0,32,64].forEach(function(ix){[-64,-32,0,32,64].forEach(function(iz){
+    for(var st=-2;st<=2;st++){
+      [[ix+st*2.1,iz-8.6,1.25,3.6],[ix+st*2.1,iz+8.6,1.25,3.6],[ix-8.6,iz+st*2.1,3.6,1.25],[ix+8.6,iz+st*2.1,3.6,1.25]].forEach(function(r){
+        var stripe=new THREE.Mesh(new THREE.PlaneGeometry(r[2],r[3]),stripeMat);
+        stripe.rotation.x=-Math.PI/2;stripe.position.set(r[0],0.05,r[1]);scene.add(stripe);
+      });
+    }
+  })});
+  [-64,0,64].forEach(function(ix){[-64,0,64].forEach(function(iz){
+    var g=new THREE.Group();g.position.set(ix+8.2,0,iz+8.2);
+    g.add(cyl(0.11,0.14,5.6,MAT.dark,0,2.8,0));
+    g.add(box(0.85,2.25,0.65,MAT.dark,0,5.2,0));
+    var cols=[0xff3b30,0xffcc00,0x2ecc71],bulbs=[];
+    cols.forEach(function(col,i){
+      var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.27,14,10),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:0.12}));
+      bulb.position.set(0,5.9-i*0.68,0.38);g.add(bulb);bulbs.push(bulb);
+    });
+    g.rotation.y=Math.PI;scene.add(g);trafficLights.push(bulbs);
+    registerObject(g,0.55,55,'trafficlight');
+  })});
+  // ---- river + bridge along south edge ----
+  var riverTex=noiseTexture('#1d7fb8',['#35b6e8','#0f5f8f','#7fd4f2'],1600,256);riverTex.repeat.set(18,2);
+  var riverMat=new THREE.MeshStandardMaterial({map:riverTex,roughness:0.18,transparent:true,opacity:0.94});
+  waterMats.push(riverTex);
+  var river=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*2+50,17),riverMat);
+  river.rotation.x=-Math.PI/2;river.position.set(0,0.045,104);river.receiveShadow=true;scene.add(river);
+  flatPlane(WORLD*2+50,2.2,0xd8c9a3,0,94.5,0.065);
+  // bridge over river on central road
+  var bridge=new THREE.Group();
+  var deck=box(14,1.1,24,new THREE.MeshStandardMaterial({color:0x8b9299,roughness:0.9}),0,2.4,104);bridge.add(deck);
+  [-6.6,6.6].forEach(function(x){
+    bridge.add(box(0.55,1.5,24,MAT.metal,x,3.7,104));
+    for(var bp=0;bp<7;bp++)bridge.add(cyl(0.09,0.09,1.5,MAT.dark,x,3.7,94+bp*3.4));
+  });
+  [-4,4].forEach(function(x){bridge.add(cyl(0.9,1.1,3,MAT.white,x,1,104,14))});
+  scene.add(bridge);
+  makeBoard('🌉 RIVER BRIDGE','City Gobble River','#0f5f8f','#ffffff',13,93,0);
+  for(var rt=0;rt<16;rt++){placeAt(makeTree(),-100+rt*13,91.5)}
+  for(var rl=0;rl<10;rl++){placeAt(makeLamp(),-90+rl*20,93)}
+}
+function placeAt(group,x,z,rot){group.position.x=x;group.position.z=z;if(rot!==undefined)group.rotation.y=rot;if(group.userData.obj)group.userData.obj.baseY=group.position.y;return group}
+function makeBoard(title,sub,bg,fg,x,z,rot){
+  var g=new THREE.Group();
+  g.add(cyl(0.14,0.14,5.4,MAT.metal,-3.4,2.7,0));g.add(cyl(0.14,0.14,5.4,MAT.metal,3.4,2.7,0));
+  var board=new THREE.Mesh(new THREE.BoxGeometry(9,4.4,0.35),new THREE.MeshStandardMaterial({map:boardTexture(title,sub,bg,fg),roughness:0.7}));
+  board.position.y=6.4;board.castShadow=true;g.add(board);
+  g.position.set(x,0,z);g.rotation.y=rot||0;scene.add(g);return g;
+}
+function buildDetailedMap(){
+  // ---- parks with fountain, paths, flowers ----
+  [[-48,-48],[48,48],[-48,80]].forEach(function(c,idx){
+    flatPlane(27,27,0x4d8f45,c[0],c[1],0.06);
+    flatPlane(27,3.2,0xd8c9a3,c[0],c[1],0.075);flatPlane(3.2,27,0xd8c9a3,c[0],c[1],0.076);
+    // fountain
+    var f=new THREE.Group();f.position.set(c[0],0,c[1]);
+    f.add(cyl(4.4,4.8,0.9,MAT.white,0,0.45,0,28));
+    var water=cyl(4.05,4.05,0.22,new THREE.MeshStandardMaterial({color:0x35b6e8,roughness:0.15,transparent:true,opacity:0.88}),0,0.92,0,28);f.add(water);
+    f.add(cyl(0.45,0.7,2.6,MAT.white,0,1.7,0,18));
+    f.add(cyl(1.7,1.35,0.45,MAT.white,0,3.05,0,24));
+    var jets=new THREE.Group();
+    for(var j=0;j<10;j++){var jet=cyl(0.05,0.16,2.6,new THREE.MeshStandardMaterial({color:0xbfefff,transparent:true,opacity:0.62,roughness:0.1}),Math.cos(j/10*6.28)*1.7,2.5,Math.sin(j/10*6.28)*1.7,8);jet.rotation.z=Math.cos(j/10*6.28)*0.55;jet.rotation.x=-Math.sin(j/10*6.28)*0.55;jets.add(jet)}
+    f.add(jets);scene.add(f);fountains.push(jets);
+    registerObject(f,4.8,420,'fountain');
+    for(var i=0;i<10;i++){placeAt(makeTree(),c[0]+rand(-12,12),c[1]+rand(-12,12))}
+    for(var b=0;b<6;b++){placeAt(makeBench(),c[0]+rand(-10,10),c[1]+(b%2?5.5:-5.5),b%2?Math.PI:0)}
+    for(var fl=0;fl<42;fl++){var fm=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),new THREE.MeshStandardMaterial({color:pick([0xff5d8f,0xffd54a,0xff7a59,0xc86bff,0xffffff]),roughness:0.7}));fm.position.set(c[0]+rand(-12.5,12.5),0.28,c[1]+rand(-12.5,12.5));scene.add(fm)}
+  });
+  // ---- market street ----
+}
+
 function randomSpot(){
   for(var tries=0;tries<20;tries++){
     var x=rand(-WORLD+4,WORLD-4),z=rand(-WORLD+4,WORLD-4);
@@ -408,6 +559,7 @@ function bindInput(){
   $('againBtn').onclick=function(){audio();startGame()};
   $('pauseBtn').onclick=function(){if(!playing)return;paused=!paused;$('pauseBtn').textContent=paused?'▶ Resume':'⏸ Pause';toast(paused?'Paused':'Go!')};
   $('soundBtn').onclick=function(){soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊 Sound':'🔇 Muted';if(soundOn)tone(660,880,0.12,'triangle',0.1)};
+  document.querySelectorAll('#chatBar button').forEach(function(b){b.onclick=function(){sendChat(b.getAttribute('data-emoji'))}});
   var saved=localStorage.getItem('cityGobbleName');if(saved)$('playerName').value=saved;
 }
 function toast(msg){var t=$('toast');t.textContent=msg;t.style.opacity=1;toastTimer=2.2}
@@ -419,10 +571,11 @@ function startGame(){
   score=0;lives=20;level=1;elapsed=0;combo=1;comboTimer=0;eaten=0;invuln=1.5;
   playerRadius=START_R;playerPos.set(0,0,18);playerVel.set(0,0,0);
   objects.forEach(function(o){var u=o.userData.obj;u.state='idle';u.fall=0;o.visible=true;o.scale.set(1,1,1);o.position.y=u.baseY;o.rotation.x=0;o.rotation.z=0});
-  enemyHoles.forEach(function(e,i){e.radius=rand(2.2,4.2);e.pos.set(pick([-75,75,0]),0,pick([-75,75,-60]));updateHoleVisual(e,e.radius)});
+  enemyHoles.forEach(function(e,i){e.radius=rand(1.9,4.2);e.score=0;e.lives=20;e.invuln=1;e.pos.set(rand(-85,85),0,rand(-85,85));updateHoleVisual(e,e.radius)});
+  setLabel(playerLabel,'⭐ '+name,0xffc93d);renderLobby();updateRanking();
   $('startScreen').style.display='none';$('overScreen').style.display='none';
   playing=true;paused=false;$('pauseBtn').textContent='⏸ Pause';
-  toast('Eat small things first! 🕳️');
+  toast('Room full! Beat the other 7 players 🕳️');chatFeed('🏁 Match started — 8 players in the room!');
   updateHUD();
 }
 function loseLife(enemy){
@@ -434,7 +587,7 @@ function loseLife(enemy){
   playerPos.set(rand(-35,35),0,rand(25,55));playerVel.set(0,0,0);
   combo=1;
   if(lives<=0){gameOver()}
-  else toast('💥 Swallowed! '+lives+' lives left');
+  else toast('💥 '+(enemy&&enemy.name?enemy.name:'A rival')+' swallowed you! '+lives+' lives left');
   updateHUD();
 }
 function gameOver(){
@@ -468,6 +621,75 @@ function updateHUD(){
   $('hearts').textContent=h;
 }
 
+
+/* ---------- room: lobby, live ranking, chat, real players via Supabase Realtime + bot fill ---------- */
+function roomPlayers(){
+  var list=[{name:localStorage.getItem('cityGobbleName')||'You',emoji:'⭐',score:score,me:true,radius:playerRadius}];
+  Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];list.push({name:r.name,emoji:'🌐',score:r.score||0,radius:r.radius||2})});
+  enemyHoles.forEach(function(e){if(e.active)list.push({name:e.name,emoji:e.emoji,score:e.score,bot:true,radius:e.radius})});
+  return list;
+}
+function renderLobby(){
+  var el=$('lobbyList');if(!el)return;
+  var list=roomPlayers();
+  while(list.length<8)list.push({name:'Waiting for player…',emoji:'⏳',score:0});
+  el.innerHTML=list.slice(0,8).map(function(p){
+    return '<div>'+p.emoji+' <b>'+esc(p.name)+'</b> <span class="small">'+(p.me?'(You)':p.bot?'· bot player':'· online')+'</span></div>';
+  }).join('');
+}
+function updateRanking(){
+  var list=roomPlayers().sort(function(a,b){return b.score-a.score});
+  $('rankList').innerHTML=list.map(function(p,i){
+    return '<div class="'+(p.me?'me':'')+'">'+(i===0?'👑':(i+1)+'.')+' '+p.emoji+' '+esc(p.name)+' — '+Math.round(p.score).toLocaleString()+'</div>';
+  }).join('');
+}
+function chatFeed(msg){
+  var f=$('chatFeed');f.textContent=msg;f.style.opacity=1;
+  clearTimeout(chatFeed._t);chatFeed._t=setTimeout(function(){f.style.opacity=0},3400);
+}
+function sendChat(emoji){
+  var me=localStorage.getItem('cityGobbleName')||'You';
+  chatFeed('⭐ '+me+': '+emoji);tone(880,1174,0.12,'triangle',0.09);
+  if(supaChannel)supaChannel.send({type:'broadcast',event:'chat',payload:{name:me,emoji:emoji}});
+  setTimeout(function(){var b=pick(enemyHoles.filter(function(e){return e.active}));if(b)chatFeed(b.emoji+' '+b.name+': '+pick(['😂','🔥','👏','😱','🏆','🕳️']))},rand(700,1800));
+}
+function joinRealtime(){
+  try{
+    if(!window.supabase||!window.supabase.createClient)return;
+    var client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    supaChannel=client.channel('city-gobble-room',{config:{presence:{key:myId},broadcast:{self:false}}});
+    supaChannel.on('broadcast',{event:'pos'},function(msg){
+      var d=msg.payload;if(!d||d.id===myId)return;
+      var r=remotePlayers[d.id];
+      if(!r){
+        var hole=makeHole(0x2ee6a8,false);scene.add(hole.group);
+        var label=makeLabel('🌐 '+d.name,0x2ee6a8);scene.add(label);
+        r=remotePlayers[d.id]={hole:hole,label:label,pos:new THREE.Vector3(d.x,0,d.z),name:d.name,score:d.score,radius:d.radius,seen:Date.now()};
+        chatFeed('🌐 '+d.name+' joined the room! A bot left to make space.');renderLobby();
+      }
+      r.pos.set(d.x,0,d.z);r.name=d.name;r.score=d.score;r.radius=d.radius;r.seen=Date.now();
+    });
+    supaChannel.on('broadcast',{event:'chat'},function(msg){chatFeed('🌐 '+msg.payload.name+': '+msg.payload.emoji)});
+    supaChannel.subscribe(function(status){
+      if(status==='SUBSCRIBED')supaChannel.track({name:localStorage.getItem('cityGobbleName')||'Player',online_at:new Date().toISOString()});
+    });
+  }catch(e){/* offline: bots fill the room */}
+}
+function updateRemotes(dt){
+  var now=Date.now();
+  Object.keys(remotePlayers).forEach(function(id){
+    var r=remotePlayers[id];
+    if(now-r.seen>6000){scene.remove(r.hole.group);scene.remove(r.label);delete remotePlayers[id];renderLobby();return}
+    r.hole.group.position.copy(r.pos);updateHoleVisual(r.hole,r.radius||2);
+    r.hole.swirl.rotation.y-=dt*2.4;
+    r.label.position.set(r.pos.x,3.4+(r.radius||2)*0.55,r.pos.z);
+    if(playing&&invuln<=0){
+      var d=Math.hypot(playerPos.x-r.pos.x,playerPos.z-r.pos.z);
+      if(d<(r.radius||2)*0.72&&(r.radius||2)>playerRadius*1.12)loseLife({name:r.name});
+      else if(d<playerRadius*0.72&&playerRadius>(r.radius||2)*1.22){addScore(600,true);grow((r.radius||2)*0.4);toast('🕳️ You swallowed 🌐 '+r.name+'! +600');invuln=2}
+    }
+  });
+}
 /* ---------- leaderboard: online pattern + honest local fallback ---------- */
 function localScores(){try{return JSON.parse(localStorage.getItem('cityGobbleScores')||'[]')}catch(e){return[]}}
 function saveLocal(entry){
@@ -521,9 +743,9 @@ function canEat(obj,holeR){
   var u=obj.userData.obj;
   return holeR>u.footprint*0.82;
 }
-function startEating(obj,byPlayer){
+function startEating(obj,byPlayer,eater){
   var u=obj.userData.obj;if(u.state!=='idle')return;
-  u.state='falling';u.fall=0;u.byPlayer=byPlayer;
+  u.state='falling';u.fall=0;u.byPlayer=byPlayer;u.eater=eater||null;
   u.fromX=obj.position.x;u.fromZ=obj.position.z;
 }
 function respawnObject(obj){
@@ -542,7 +764,7 @@ function updateObjects(dt){
     var o=objects[i],u=o.userData.obj;
     if(u.state==='falling'){
       u.fall+=dt*(u.type==='building'?0.55:1.5);
-      var target=u.byPlayer?playerPos:null;
+      var target=u.byPlayer?playerPos:(u.eater?u.eater.pos:null);
       if(target){o.position.x+=(target.x-o.position.x)*dt*3;o.position.z+=(target.z-o.position.z)*dt*3}
       o.position.y=u.baseY-u.fall*(u.type==='building'?16:3.2);
       o.rotation.x+=u.spin*dt*0.7;o.rotation.z+=u.spin*dt*0.5;
@@ -552,6 +774,10 @@ function updateObjects(dt){
           addScore(u.score,u.footprint>2.4);
           grow(u.footprint*u.footprint*(u.type==='building'?0.34:0.14)+0.02);
           if(u.type==='building')toast('🏢 Building swallowed! +'+Math.round(u.score*combo));
+        }else if(u.eater){
+          u.eater.score+=u.score;
+          var ea=u.eater.radius*u.eater.radius+u.footprint*u.footprint*(u.type==='building'?0.3:0.13)+0.02;
+          u.eater.radius=clamp(Math.sqrt(ea),1.9,13);
         }
         respawnObject(o);
       }
@@ -582,48 +808,81 @@ function updatePeopleCars(dt,t){
     p.group.position.y=Math.abs(Math.sin(t*9+p.phase))*0.06;
   });
   cars.forEach(function(c){
-    if(c.group.userData.obj.state!=='idle')return;
+    if(c.group.userData.obj.state!=='idle'||c.parked)return;
     if(c.horizontal){c.group.position.x+=c.dir*c.speed*dt;if(Math.abs(c.group.position.x)>WORLD+8)c.group.position.x=-c.dir*(WORLD+8)}
     else{c.group.position.z+=c.dir*c.speed*dt;if(Math.abs(c.group.position.z)>WORLD+8)c.group.position.z=-c.dir*(WORLD+8)}
   });
 }
+function botRespawn(e,byName){
+  e.lives=Math.max(0,(e.lives||20)-1);e.radius=rand(1.9,2.6);e.invuln=3;
+  e.pos.set(rand(-90,90),0,rand(-90,90));e.target=null;
+  if(byName)chatFeed('🕳️ '+byName+' swallowed '+e.emoji+' '+e.name+'! ('+e.lives+' lives left)');
+  if(e.lives<=0){e.lives=20;e.score=Math.round(e.score*0.5);chatFeed('♻️ '+e.name+' restarted with 20 lives')}
+}
 function updateEnemies(dt,t){
-  enemyHoles.forEach(function(e){
-    e.wander-=dt;
-    if(e.wander<=0){e.angle=rand(0,Math.PI*2);e.wander=rand(1.5,4)}
-    // chase player if bigger, flee if smaller
-    var dx=playerPos.x-e.pos.x,dz=playerPos.z-e.pos.z,d=Math.hypot(dx,dz);
-    if(playing&&d<42){
-      if(e.radius>playerRadius*1.12)e.angle=Math.atan2(dx,dz);
-      else if(playerRadius>e.radius*1.2)e.angle=Math.atan2(-dx,-dz);
+  var remoteCount=Object.keys(remotePlayers).length;
+  enemyHoles.forEach(function(e,idx){
+    e.active=idx<Math.max(0,7-remoteCount);
+    e.group.visible=e.active;e.label.visible=e.active;
+    if(!e.active)return;
+    if(e.invuln>0)e.invuln-=dt;
+    e.think-=dt;e.wander-=dt;
+    if(e.think<=0){
+      e.think=rand(0.25,0.55);e.target=null;var best=1e9;
+      // hunt smaller players (you + other bots) when bigger
+      var prey=[];
+      if(playing&&e.radius>playerRadius*1.15)prey.push({x:playerPos.x,z:playerPos.z,r:playerRadius});
+      enemyHoles.forEach(function(o){if(o!==e&&o.active&&e.radius>o.radius*1.18&&o.invuln<=0)prey.push({x:o.pos.x,z:o.pos.z,r:o.radius})});
+      prey.forEach(function(pr){var d=dist2(e.pos.x,e.pos.z,pr.x,pr.z);if(d<3600&&d<best){best=d;e.target={x:pr.x,z:pr.z,prey:true}}});
+      if(!e.target){
+        for(var i=0;i<objects.length;i++){
+          var o=objects[i],u=o.userData.obj;
+          if(u.state!=='idle'||!canEat(o,e.radius))continue;
+          var d2=dist2(e.pos.x,e.pos.z,o.position.x,o.position.z)-u.score*2.2;
+          if(d2<best){best=d2;e.target={x:o.position.x,z:o.position.z,obj:o}}
+        }
+      }
+      // flee bigger holes
+      var threats=[{x:playerPos.x,z:playerPos.z,r:playerRadius}];
+      enemyHoles.forEach(function(o){if(o!==e&&o.active)threats.push({x:o.pos.x,z:o.pos.z,r:o.radius})});
+      threats.forEach(function(th){
+        var d=Math.hypot(e.pos.x-th.x,e.pos.z-th.z);
+        if(th.r>e.radius*1.15&&d<th.r+13)e.target={x:e.pos.x+(e.pos.x-th.x)*2,z:e.pos.z+(e.pos.z-th.z)*2,flee:true};
+      });
     }
-    var sp=e.speed*(e.radius>playerRadius?1.08:0.92);
-    e.pos.x+=Math.sin(e.angle)*sp*dt;
-    e.pos.z+=Math.cos(e.angle)*sp*dt;
-    if(Math.abs(e.pos.x)>WORLD-4){e.pos.x=clamp(e.pos.x,-WORLD+4,WORLD-4);e.angle+=Math.PI}
-    if(Math.abs(e.pos.z)>WORLD-4){e.pos.z=clamp(e.pos.z,-WORLD+4,WORLD-4);e.angle+=Math.PI}
-    e.radius=clamp(e.radius+dt*0.016,2,10.5);
+    if(e.target)e.angle=Math.atan2(e.target.x-e.pos.x,e.target.z-e.pos.z);
+    else if(e.wander<=0){e.angle=rand(0,Math.PI*2);e.wander=rand(1.5,4)}
+    var sp=clamp(15.5-e.radius*0.45,8,14.5)*(e.target&&e.target.prey?1.06:1);
+    e.pos.x=clamp(e.pos.x+Math.sin(e.angle)*sp*dt,-WORLD,WORLD);
+    e.pos.z=clamp(e.pos.z+Math.cos(e.angle)*sp*dt,-WORLD,WORLD);
     e.group.position.copy(e.pos);
+    e.label.position.set(e.pos.x,3.4+e.radius*0.55,e.pos.z);
+    var ls=clamp(6+e.radius*0.9,7,15);e.label.scale.set(ls,ls*0.22,1);
     e.swirl.rotation.y-=dt*2.4;
     updateHoleVisual(e,e.radius);
-    // rivals nibble small props (visual only, keeps city alive)
-    if(Math.random()<dt*0.5){
-      for(var i=0;i<objects.length;i++){
-        var o=objects[i],u=o.userData.obj;
-        if(u.state==='idle'&&u.footprint<e.radius&&dist2(o.position.x,o.position.z,e.pos.x,e.pos.z)<e.radius*e.radius){
-          startEating(o,false);e.radius=clamp(e.radius+0.05,2,10.5);break;
-        }
+    // eat objects it rolls over
+    for(var i=0;i<objects.length;i++){
+      var o=objects[i],u=o.userData.obj;
+      if(u.state==='idle'&&canEat(o,e.radius)&&dist2(o.position.x,o.position.z,e.pos.x,e.pos.z)<Math.pow(e.radius*0.92,2)){
+        startEating(o,false,e);break;
       }
     }
     if(!playing)return;
+    // bot vs bot
+    enemyHoles.forEach(function(o){
+      if(o===e||!o.active||o.invuln>0)return;
+      var d=Math.hypot(e.pos.x-o.pos.x,e.pos.z-o.pos.z);
+      if(d<e.radius*0.72&&e.radius>o.radius*1.2){e.score+=600;e.radius=clamp(e.radius+o.radius*0.16,1.9,13);botRespawn(o,e.name)}
+    });
     var pd=Math.hypot(playerPos.x-e.pos.x,playerPos.z-e.pos.z);
-    if(pd<e.radius*0.72&&e.radius>playerRadius*1.12)loseLife(e);
-    else if(pd<playerRadius*0.72&&playerRadius>e.radius*1.22&&invuln<=0){
+    if(pd<e.radius*0.72&&e.radius>playerRadius*1.12&&invuln<=0){e.score+=600;loseLife(e)}
+    else if(pd<playerRadius*0.72&&playerRadius>e.radius*1.22&&invuln<=0&&e.invuln<=0){
       addScore(600,true);grow(e.radius*0.55);
-      toast('🕳️ Rival hole swallowed! +600');
-      e.radius=2.1;e.pos.set(pick([-90,90]),0,pick([-90,90]));
+      toast('🕳️ You swallowed '+e.emoji+' '+e.name+'! +600');
+      botRespawn(e,localStorage.getItem('cityGobbleName')||'You');
     }
   });
+  updateRemotes(dt);
 }
 function updateDayNight(dt){
   dayT=(dayT+dt/210)%1; // gentle ~3.5 minute cycle
@@ -647,7 +906,8 @@ function drawMinimap(){
   x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=5;
   for(var i=-3;i<=3;i++){var p=(i*32+WORLD)/(WORLD*2)*S;x.beginPath();x.moveTo(p,0);x.lineTo(p,S);x.stroke();x.beginPath();x.moveTo(0,p);x.lineTo(S,p);x.stroke()}
   function dot(wx,wz,r,col){x.fillStyle=col;x.beginPath();x.arc((wx+WORLD)/(WORLD*2)*S,(wz+WORLD)/(WORLD*2)*S,r,0,6.29);x.fill()}
-  enemyHoles.forEach(function(e){dot(e.pos.x,e.pos.z,Math.max(4,e.radius*0.75),'#ff4d6d')});
+  enemyHoles.forEach(function(e){if(e.active)dot(e.pos.x,e.pos.z,Math.max(4,e.radius*0.75),'#'+new THREE.Color(BOT_DEFS[enemyHoles.indexOf(e)].color).getHexString())});
+  Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];dot(r.pos.x,r.pos.z,Math.max(4,(r.radius||2)*0.75),'#2ee6a8')});
   dot(playerPos.x,playerPos.z,Math.max(5,playerRadius*0.8),'#ffd54a');
   x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc((playerPos.x+WORLD)/(WORLD*2)*S,(playerPos.z+WORLD)/(WORLD*2)*S,Math.max(5,playerRadius*0.8),0,6.29);x.stroke();
 }
@@ -671,10 +931,18 @@ function animate(){
       if(Math.floor(elapsed*2)!==Math.floor((elapsed-dt)*2))updateHUD();
     }
     player.group.position.copy(playerPos);
+    if(playerLabel){playerLabel.position.set(playerPos.x,3.4+playerRadius*0.55,playerPos.z);var pls=clamp(6+playerRadius*0.9,7,15);playerLabel.scale.set(pls,pls*0.22,1)}
     player.group.visible=!(invuln>0&&Math.floor(t*9)%2===0);
     player.swirl.rotation.y+=dt*(2.2+Math.hypot(playerVel.x,playerVel.z)*0.14);
     var pulse=1+Math.sin(t*3.2)*0.012;
     updateHoleVisual(player,playerRadius*pulse);
+    trafficLights.forEach(function(bulbs,i){var phase=Math.floor(t/3.2+i)%3;bulbs.forEach(function(b,j){b.material.emissiveIntensity=j===phase?1.8:0.1})});
+    fountains.forEach(function(j){j.rotation.y+=dt*1.6});
+    waterMats.forEach(function(tx){tx.offset.x=(tx.offset.x+dt*0.035)%1});
+    rankTimer-=dt;if(rankTimer<=0){rankTimer=0.6;updateRanking()}
+    if(playing){chatTimer-=dt;if(chatTimer<=0){chatTimer=rand(7,15);var cb=pick(enemyHoles.filter(function(e){return e.active}));if(cb)chatFeed(cb.emoji+' '+cb.name+': '+pick(['😂','🔥 Watch out!','👏 Nice!','😱 So big!','🏆 I am coming!','🕳️ Hungry!']))}}
+    broadcastTimer-=dt;
+    if(broadcastTimer<=0){broadcastTimer=0.22;if(supaChannel&&playing)supaChannel.send({type:'broadcast',event:'pos',payload:{id:myId,name:localStorage.getItem('cityGobbleName')||'Player',x:playerPos.x,z:playerPos.z,radius:playerRadius,score:score}})}
     updatePeopleCars(dt,t);
     updateEnemies(dt,t);
     updateObjects(dt);
@@ -690,6 +958,104 @@ function animate(){
 }
 
 init();
+})();
+</script>
+
+<script>
+/* ===== Fullscreen: standard + webkit (iPad) + iPhone pseudo-fullscreen fallback ===== */
+(function(){
+'use strict';
+var hint=document.createElement('div');hint.id='fsHint';document.body.appendChild(hint);
+var hintTimer=null;
+function showHint(msg,ms){hint.textContent=msg;hint.classList.add('show');clearTimeout(hintTimer);hintTimer=setTimeout(function(){hint.classList.remove('show')},ms||4200)}
+function nativeEl(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function isPseudo(){return document.body.classList.contains('pseudo-fs')}
+function isFs(){return !!nativeEl()||isPseudo()}
+function isIPhone(){return /iPhone|iPod/.test(navigator.userAgent)}
+function isTouch(){return navigator.maxTouchPoints>0||'ontouchstart' in window}
+function updateBtns(){
+  var on=isFs();
+  document.querySelectorAll('.fsBtn').forEach(function(b){
+    if(b.classList.contains('fsHud')){b.textContent=on?'✕ Exit':'⛶ Fullscreen';}
+    else{b.textContent=on?'✕ Exit Fullscreen':'⛶ Fullscreen';}
+    b.setAttribute('aria-label',on?'Exit fullscreen':'Enter fullscreen');
+  });
+}
+function pokeResize(){[60,300,700].forEach(function(ms){setTimeout(function(){window.dispatchEvent(new Event('resize'))},ms)})}
+function lockLandscape(){
+  try{
+    if(screen.orientation&&screen.orientation.lock){
+      var p=screen.orientation.lock('landscape');
+      if(p&&p.catch)p.catch(function(){});
+    }
+  }catch(e){}
+}
+function landscapeHint(){
+  if(isTouch()&&window.innerHeight>window.innerWidth){
+    showHint('📱 Phone ko landscape (side) me ghumao — game bada aur best dikhega!',4200);
+    return true;
+  }
+  return false;
+}
+function enterPseudo(){
+  document.body.classList.add('pseudo-fs');
+  document.documentElement.classList.add('pseudo-fs');
+  /* try to hide Safari address bar */
+  setTimeout(function(){window.scrollTo(0,1)},60);
+  updateBtns();pokeResize();
+  if(isIPhone()){
+    showHint('⛶ Fullscreen mode on! iPhone Safari true fullscreen nahi deta — address bar poori tarah chhupane ke liye Share ⬆️ → "Add to Home Screen", phir waha se game kholo.',6500);
+  }else if(!landscapeHint()){
+    showHint('⛶ Fullscreen on — bahar nikalne ke liye ✕ Exit dabao.',3000);
+  }
+}
+function exitPseudo(){
+  document.body.classList.remove('pseudo-fs');
+  document.documentElement.classList.remove('pseudo-fs');
+  updateBtns();pokeResize();
+}
+function enterFs(){
+  var el=document.documentElement;
+  var req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+  if(!req){enterPseudo();return} /* iPhone Safari: no element fullscreen */
+  try{
+    var p;
+    try{p=req.call(el,{navigationUI:'hide'})}catch(e){p=req.call(el)}
+    if(p&&p.then){
+      p.then(function(){lockLandscape();updateBtns();pokeResize();landscapeHint()})
+       .catch(function(){enterPseudo()});
+    }else{
+      /* webkit (iPad Safari) returns undefined */
+      setTimeout(function(){
+        if(nativeEl()){lockLandscape();updateBtns();pokeResize();landscapeHint()}
+        else{enterPseudo()}
+      },350);
+    }
+  }catch(e){enterPseudo()}
+}
+function exitFs(){
+  if(isPseudo()){exitPseudo();return}
+  var ex=document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen||document.msExitFullscreen;
+  if(ex){try{var p=ex.call(document);if(p&&p.catch)p.catch(function(){})}catch(e){}}
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+  setTimeout(function(){updateBtns();pokeResize()},120);
+}
+function toggleFs(){isFs()?exitFs():enterFs()}
+document.querySelectorAll('.fsBtn').forEach(function(b){
+  b.addEventListener('click',function(e){e.preventDefault();toggleFs()});
+});
+['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'].forEach(function(ev){
+  document.addEventListener(ev,function(){updateBtns();pokeResize();if(nativeEl())landscapeHint()});
+});
+window.addEventListener('orientationchange',function(){pokeResize()});
+document.addEventListener('keydown',function(e){
+  if((e.key==='f'||e.key==='F')&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName||'')))toggleFs();
+});
+/* scroll lock while pseudo-fullscreen (game area only; overlay cards can still scroll) */
+document.addEventListener('touchmove',function(e){
+  if(isPseudo()&&!(e.target&&e.target.closest&&e.target.closest('.overlay,.card')))e.preventDefault();
+},{passive:false});
+updateBtns();
 })();
 </script>
 </body>
