@@ -7,6 +7,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>City Gobble 3D — Endless Hole</title>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://desihasidaily.github.io/hole-city/">
+<meta name="description" content="Swallow the city, grow your hole, 20 lives, 30 minute live match, points + destroys decide the winner. Play free online.">
+<meta name="keywords" content="hole game online, city gobble, endless hole game, io game, browser game free">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="City Gobble 3D — Endless Hole Game, 30 Minute PvP Match Online">
+<meta property="og:description" content="Swallow the city, grow your hole, 20 lives, 30 minute match, points + destroys win. Play free online.">
+<meta property="og:url" content="https://desihasidaily.github.io/hole-city/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="City Gobble 3D — Endless Hole Game, 30 Minute PvP Match Online">
+<meta name="twitter:description" content="Swallow the city, grow your hole, 20 lives, 30 minute match, points + destroys win. Play free online.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"City Gobble 3D","url":"https://desihasidaily.github.io/hole-city/","description":"Swallow the city, grow your hole, 20 lives, 30 minute match, points + destroys win. Play free online.","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
+
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#87b7d9;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff}
@@ -132,14 +145,14 @@ html.pseudo-fs{overflow:hidden}
 <div id="flash"></div>
 
 <div class="hud" id="stats">
-  <div class="small">SCORE</div><b id="score">0</b>
+  <div class="small">SCORE · 💥 <span id="destroyTxt">0 destroys</span></div><b id="score">0</b>
   <div class="small"><span id="level">Level 1</span> · <span id="time">00:00</span> · Combo <span id="combo">x1</span></div>
   <div class="small">Hole size <span id="sizeTxt">1.6 m</span> · <span id="qualityTxt">Auto quality</span></div>
   <div class="small" id="objCounter">🌍 Endless city loading…</div>
   <div id="sizeBarWrap"><div id="sizeBar"></div></div>
 </div>
 
-<div class="hud" id="matchTimer"><div class="small">⏱️ MATCH TIME — BIGGEST HOLE WINS</div><b id="matchClock">30:00</b></div>
+<div class="hud" id="matchTimer"><div class="small" id="matchLabel">⏱️ LIVE MATCH — POINTS + DESTROYS WIN</div><b id="matchClock">30:00</b></div>
 
 <div class="hud" id="lives">
   <div class="small">LIVES</div>
@@ -166,15 +179,19 @@ html.pseudo-fs{overflow:hidden}
 <div class="overlay" id="startScreen">
   <div class="card">
     <h1>CITY <span>GOBBLE</span> 3D</h1>
-    <p class="sub">You are the hungry hole in an <b>endless city</b>. Swallow cones, people, cars and whole buildings. The match lasts <b>30 minutes</b> — when time ends, the <b>biggest hole is No.1</b> 🏆</p>
+    <p class="sub">You are the hungry hole in an <b>endless city</b>. A new <b>live 30-minute match starts every 30 minutes — 48 matches a day</b>. You can join in the middle. When time ends, the winner is announced and the next match begins 🏆</p>
     <div class="rules">
-      <div class="rule"><b>🕳️</b>Eat small things first to grow</div>
-      <div class="rule"><b>❤️ 20</b>20 lives before restart</div>
-      <div class="rule"><b>⏱️ 30:00</b>30 min match · biggest hole wins</div>
+      <div class="rule"><b>🕳️ GROW</b>Eat small things first. Bigger hole = bigger food.</div>
+      <div class="rule"><b>❤️ 20 LIVES</b>A bigger rival swallowing you costs 1 life.</div>
+      <div class="rule"><b>⏱️ LIVE 30 MIN</b>48 matches a day. Join anytime, mid-match too.</div>
+      <div class="rule"><b>🏆 WINNER</b>Final = Points + (Destroys × 10) + (Size × 20)</div>
+      <div class="rule"><b>💥 DESTROY</b>Swallow rival holes to earn destroys.</div>
+      <div class="rule"><b>🚫 NO FARMING</b>Eaten things stay gone 20–30 sec. Keep moving!</div>
     </div>
+    <p class="small" id="liveInfo" style="font-weight:800;color:#ffd54a"></p>
     <div id="lobby"><h3>👥 PLAYER ROOM — 8 PLAYERS</h3><div id="lobbyList"></div><p class="small" style="text-align:center;margin:8px 0 0">Real online players join this room when available. If no real players are online, bot players fill the room so the match is always full.</p></div>
     <input id="playerName" maxlength="16" placeholder="Your name for leaderboard">
-    <div class="row"><button class="btn" id="playBtn" style="font-size:19px;padding:14px 30px">▶ START EATING</button><button class="btn ghost fsBtn" type="button" style="font-size:16px;padding:14px 22px">⛶ Fullscreen</button></div>
+    <div class="row"><button class="btn" id="playBtn" style="font-size:19px;padding:14px 30px">▶ JOIN LIVE MATCH</button><button class="btn ghost fsBtn" type="button" style="font-size:16px;padding:14px 22px">⛶ Fullscreen</button></div>
     <p class="small">Keyboard: WASD / Arrow keys · Mobile: drag joystick<br>A bigger rival hole can swallow you — that costs 1 life.<br>♾️ Endless procedural city: new streets, parks and buildings keep generating as you move. Only nearby objects use full physics, so the game stays smooth on phone.</p>
     <div id="board"><h3>🏆 Leaderboard — Top 10</h3><div class="small" id="boardNote" style="text-align:center">Loading…</div><ol id="boardList"></ol></div>
   </div>
@@ -186,7 +203,7 @@ html.pseudo-fs{overflow:hidden}
     <p class="sub" id="finalStats"></p>
     <div id="podium"></div>
     <div id="finalRank"></div>
-    <div class="row"><button class="btn" id="againBtn" style="font-size:18px;padding:14px 28px">↻ NEW 30-MIN MATCH · 20 LIVES</button></div>
+    <div class="row"><button class="btn" id="againBtn" style="font-size:18px;padding:14px 28px">▶ JOIN NEXT LIVE MATCH</button></div>
     <div id="board2"></div>
   </div>
 </div>
@@ -204,7 +221,7 @@ var BOT_DEFS=[{name:'RajaHole',emoji:'👑',color:0xff4d6d},{name:'ChaiQueen',em
 var keys={},joyVec={x:0,y:0};
 var playing=false,paused=false,soundOn=true,audioCtx=null;
 var killStreak=0,revengeName=null,lastLeader=null,lastLeaderAt=0,playerMilestone=0,dangerTimer=0,bannerTimer=null;
-var score=0,lives=20,level=1,elapsed=0,combo=1,comboTimer=0,eaten=0,invuln=0,dayT=0.32,toastTimer=0;
+var score=0,lives=20,level=1,elapsed=0,combo=1,comboTimer=0,eaten=0,invuln=0,dayT=0.32,toastTimer=0,playerDestroys=0,matchSlot=-1,nextMatchTimer=null,minimapTimer=0;
 var matchLeft=MATCH_SECONDS,matchEnded=false,warned300=false,warned60=false,lastCountSec=-1;
 var camShake=0,generatedObjects=0,exploredChunks=0,lastChunkKey='',bumpTimer=0;
 var qualityLevel=2,qualityNames=['Potato 🥔','Low','Medium','High'],fpsEMA=60,qualityTimer=0,goodTimer=0;
@@ -222,6 +239,10 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function dist2(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return dx*dx+dz*dz}
 function fmtTime(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+/* Live match clock: a fresh 30-min match every 30 min = 48/day, same for everyone */
+function liveClock(){var now=Date.now(),slot=Math.floor(now/(MATCH_SECONDS*1000));return{slot:slot,into:(now-slot*MATCH_SECONDS*1000)/1000,left:MATCH_SECONDS-(now-slot*MATCH_SECONDS*1000)/1000,num:(slot%48)+1}}
+/* Winner formula (example: 200pt/10d=300+size, 150pt/25d=400+size, 50pt/27d=320+size -> Player 2 wins) */
+function finalScore(p){return Math.round((p.score||0)+(p.destroys||0)*10+(p.radius||0)*20)}
 
 /* ---------- sound (all code-generated) ---------- */
 function audio(){if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
@@ -318,7 +339,7 @@ function init(){
   camera=new THREE.PerspectiveCamera(57,innerWidth/innerHeight,0.1,650);
   renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setSize(innerWidth,innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
@@ -342,7 +363,7 @@ function init(){
   playerLabel=makeLabel('⭐ You',0xffc93d);scene.add(playerLabel);
   for(var i=0;i<7;i++){
     var def=BOT_DEFS[i],e=makeHole(def.color,false);
-    e.name=def.name;e.emoji=def.emoji;e.isBot=true;e.score=0;e.lives=20;e.active=true;e.eliminated=false;e.elimRank=null;e.streak=0;e.milestone=0;e.invuln=0;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=0;
+    e.name=def.name;e.emoji=def.emoji;e.isBot=true;e.score=0;e.destroys=0;e.lives=20;e.active=true;e.eliminated=false;e.elimRank=null;e.streak=0;e.milestone=0;e.invuln=0;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=0;
     e.pos=new THREE.Vector3(rand(-85,85),0,rand(-85,85));
     e.radius=rand(1.7,2.3);e.angle=rand(0,6.28);e.speed=rand(0.82,0.98);e.wander=rand(1,3);e.think=rand(0,0.4);e.target=null;
     e.label=makeLabel(def.emoji+' '+def.name,def.color);scene.add(e.label);
@@ -1330,16 +1351,17 @@ function checkDanger(dt){
 function startGame(){
   var name=($('playerName').value||'Player').trim().slice(0,16)||'Player';
   localStorage.setItem('cityGobbleName',name);
-  score=0;lives=20;level=1;elapsed=0;killStreak=0;revengeName=null;lastLeader=null;playerMilestone=0;$('updateList').innerHTML='';$('danger').classList.remove('show');$('banner').classList.remove('show');combo=1;comboTimer=0;eaten=0;invuln=1.5;
-  matchLeft=MATCH_SECONDS;matchEnded=false;warned300=false;warned60=false;lastCountSec=-1;camShake=0;
+  var lc=liveClock();matchSlot=lc.slot;clearTimeout(nextMatchTimer);
+  score=0;playerDestroys=0;lives=20;level=1;elapsed=lc.into;killStreak=0;revengeName=null;lastLeader=null;playerMilestone=0;$('updateList').innerHTML='';$('danger').classList.remove('show');$('banner').classList.remove('show');combo=1;comboTimer=0;eaten=0;invuln=1.5;
+  matchLeft=lc.left;matchEnded=false;warned300=matchLeft<=300;warned60=matchLeft<=60;lastCountSec=-1;camShake=0;
   $('matchTimer').classList.remove('danger');
   playerPos.set(0,0,18);playerVel.set(0,0,0);bumpTimer=0;setPlayerRadius(START_R);
   objects.forEach(function(o){respawnObject(o)});
-  enemyHoles.forEach(function(e,i){e.radius=rand(1.7,2.3);e.score=0;e.lives=20;e.eliminated=false;e.elimRank=null;e.streak=0;e.milestone=0;e.active=true;e.group.visible=true;e.label.visible=true;e.invuln=2;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=120;var ba=i/7*6.28;e.pos.set(Math.cos(ba)*rand(62,95),0,18+Math.sin(ba)*rand(62,95));e.group.position.copy(e.pos);updateHoleVisual(e,e.radius)});
+  enemyHoles.forEach(function(e,i){var mins=lc.into/60;e.radius=clamp(rand(1.7,2.3)+mins*rand(0.05,0.16),1.7,6.5);e.score=Math.round(mins*rand(60,220));e.destroys=Math.floor(mins*rand(0,0.5));e.lives=20;e.eliminated=false;e.elimRank=null;e.streak=0;e.milestone=0;e.active=true;e.group.visible=true;e.label.visible=true;e.invuln=2;e.eatCooldown=0;e.curSpeed=0;e.huntCooldown=120;var ba=i/7*6.28;e.pos.set(Math.cos(ba)*rand(62,95),0,18+Math.sin(ba)*rand(62,95));e.group.position.copy(e.pos);updateHoleVisual(e,e.radius)});
   setLabel(playerLabel,'⭐ '+name,0xffc93d);renderLobby();updateRanking();
   $('startScreen').style.display='none';$('overScreen').style.display='none';
   playing=true;paused=false;$('pauseBtn').textContent='⏸ Pause';
-  toast('⏱️ 30-minute match! Biggest hole at the end is No.1 🏆');addUpdate('🏁 Match started — 8 players, 20 lives each, biggest hole in 30 min is No.1','leader');
+  toast('⏱️ Live Match #'+lc.num+'/48 — '+fmtTime(matchLeft)+' left! Points + destroys win 🏆');addUpdate('🏁 Joined Live Match #'+lc.num+' of 48 — winner announced when the clock ends','leader');
   updateHUD();
 }
 function loseLife(enemy){
@@ -1378,28 +1400,34 @@ function finalStandings(){
     if(a.eliminated&&!b.eliminated)return 1;
     if(!a.eliminated&&b.eliminated)return -1;
     if(a.eliminated&&b.eliminated)return (a.elimRank||99)-(b.elimRank||99);
-    return (b.radius-a.radius)||(b.score-a.score);
+    return (finalScore(b)-finalScore(a))||(b.destroys-a.destroys)||(b.radius-a.radius);
   });
 }
 function endMatch(reason){
   if(matchEnded)return;matchEnded=true;playing=false;updateHUD();
   var list=finalStandings(),winner=list[0];
   var myRank=list.findIndex(function(p){return p.me})+1;
-  $('overTitle').innerHTML=reason==='time'?'TIME UP! <span>🏆</span>':'ALL 20 LIVES <span>GONE!</span>';
-  $('finalStats').innerHTML=(winner.me?'🎉 <b>You are No.1 — the biggest hole!</b>':'👑 <b>'+esc(winner.name)+'</b> is No.1 with a '+winner.radius.toFixed(1)+' m hole.')+
-    '<br>Your rank: <b>#'+myRank+'</b> · Your hole: '+playerRadius.toFixed(1)+' m · Score <b>'+score.toLocaleString()+'</b> · Level '+level+'<br>'+eaten+' things swallowed in '+fmtTime(elapsed)+' · '+generatedObjects.toLocaleString()+' city objects generated';
+  $('overTitle').innerHTML=reason==='time'?'🏆 WINNER ANNOUNCED!':'ALL 20 LIVES <span>GONE!</span>';
+  $('finalStats').innerHTML=(winner.me?'🎉 <b>YOU ARE THE WINNER!</b>':'👑 <b>'+esc(winner.name)+'</b> WINS this match!')+
+    '<br>Winner: <b>'+finalScore(winner)+' final pts</b> = '+Math.round(winner.score).toLocaleString()+' pts + 💥'+(winner.destroys||0)+' destroys ×10 + 🕳️'+winner.radius.toFixed(1)+'m ×20'+
+    '<br>Your rank: <b>#'+myRank+'</b> · Your final: <b>'+finalScore({score:score,destroys:playerDestroys,radius:playerRadius})+'</b> · 💥'+playerDestroys+' destroys · 🕳️'+playerRadius.toFixed(1)+' m'+
+    '<br><span id="nextMatchTxt">Next live match starts automatically…</span>';
   var order=[1,0,2],medals=['🥇','🥈','🥉'];
   $('podium').innerHTML=order.map(function(idx){
     var p=list[idx];if(!p)return '<div class="pod"></div>';
-    return '<div class="pod p'+(idx+1)+'"><div class="face">'+p.emoji+'</div><div>'+medals[idx]+'</div><div class="pname">'+esc(p.name)+(p.me?' (You)':'')+'</div><div class="psize">🕳️ '+p.radius.toFixed(1)+' m<br>'+Math.round(p.score).toLocaleString()+' pts</div></div>';
+    return '<div class="pod p'+(idx+1)+'"><div class="face">'+p.emoji+'</div><div>'+medals[idx]+'</div><div class="pname">'+esc(p.name)+(p.me?' (You)':'')+'</div><div class="psize"><b>'+finalScore(p)+' final</b><br>'+Math.round(p.score).toLocaleString()+' pts · 💥'+(p.destroys||0)+'<br>🕳️ '+p.radius.toFixed(1)+' m</div></div>';
   }).join('');
-  $('finalRank').innerHTML='<b>🏁 Final ranking — biggest hole first</b><br>'+list.map(function(p,i){
-    return '<div class="'+(p.me?'me':'')+'">'+(p.eliminated?'☠️ ':'')+(i+1)+'. '+p.emoji+' '+esc(p.name)+(p.me?' (You)':'')+' — 🕳️ '+p.radius.toFixed(1)+' m · '+Math.round(p.score).toLocaleString()+' pts'+(p.eliminated?' · ELIMINATED (20 lives gone)':' · ❤️ '+(p.lives!==undefined?p.lives:'-')+' lives left')+'</div>';
+  $('finalRank').innerHTML='<b>🏁 Final ranking — Final = Points + Destroys×10 + Size×20</b><br>'+list.map(function(p,i){
+    return '<div class="'+(p.me?'me':'')+'">'+(p.eliminated?'☠️ ':'')+(i+1)+'. '+p.emoji+' '+esc(p.name)+(p.me?' (You)':'')+' — <b>'+finalScore(p)+' final</b> · '+Math.round(p.score).toLocaleString()+' pts · 💥'+(p.destroys||0)+' · 🕳️'+p.radius.toFixed(1)+'m'+(p.eliminated?' · ELIMINATED (20 lives gone)':' · ❤️ '+(p.lives!==undefined?p.lives:'-')+' lives left')+'</div>';
   }).join('');
   $('overScreen').style.display='flex';
   if(winner.me){levelUp();setTimeout(levelUp,450);spawnParticles(playerPos.x,3,playerPos.z,90,0xffd54a,7,9)}
   else{tone(392,392,0.25,'triangle',0.13);setTimeout(function(){tone(330,330,0.25,'triangle',0.13)},240);setTimeout(function(){tone(262,196,0.55,'triangle',0.14)},480)}
-  chatFeed('🏆 Match over! No.1: '+winner.emoji+' '+winner.name+' ('+winner.radius.toFixed(1)+' m)');
+  chatFeed('🏆 WINNER: '+winner.emoji+' '+winner.name+' — '+finalScore(winner)+' final pts (💥'+(winner.destroys||0)+' destroys)');
+  showBanner('🏆 WINNER: '+winner.name+'!',finalScore(winner)+' final pts · 💥'+(winner.destroys||0)+' destroys · Next match starting soon');
+  /* auto-join the next live match after the announcement */
+  clearTimeout(nextMatchTimer);if(reason==='time')nextMatchTimer=setTimeout(function(){if(matchEnded)startGame()},15000);
+  var nm=$('nextMatchTxt');if(nm)nm.textContent='⏭️ Next live match auto-starts in 15 seconds — or tap JOIN NEXT LIVE MATCH.';
   submitScore().then(refreshBoard);
 }
 function addScore(base,big){
@@ -1435,7 +1463,7 @@ function growBot(e,amount){
   updateHoleVisual(e,e.radius);
 }
 function updateHUD(){
-  $('score').textContent=score.toLocaleString();
+  $('score').textContent=score.toLocaleString();var dtEl=$('destroyTxt');if(dtEl)dtEl.textContent=playerDestroys+' destroys';var ml=$('matchLabel');if(ml)ml.textContent='⏱️ LIVE MATCH #'+liveClock().num+'/48 — POINTS + DESTROYS WIN';var li=$('liveInfo');if(li&&!playing)li.textContent='🔴 LIVE NOW: Match #'+liveClock().num+' of 48 · '+fmtTime(liveClock().left)+' left · Join anytime!';
   $('level').textContent='Level '+level;
   $('time').textContent=fmtTime(elapsed);
   $('combo').textContent='x'+combo.toFixed(1);
@@ -1451,9 +1479,9 @@ function updateHUD(){
 
 /* ---------- room: lobby, live ranking, chat, real players via Supabase Realtime + bot fill ---------- */
 function roomPlayers(){
-  var list=[{name:localStorage.getItem('cityGobbleName')||'You',emoji:'⭐',score:score,me:true,radius:playerRadius,lives:lives,eliminated:lives<=0&&matchEnded}];
-  Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];list.push({name:r.name,emoji:'🌐',score:r.score||0,radius:r.radius||2,lives:r.lives})});
-  enemyHoles.forEach(function(e){list.push({name:e.name,emoji:e.emoji,score:e.score,bot:true,radius:e.radius,lives:e.lives,eliminated:e.eliminated,elimRank:e.elimRank})});
+  var list=[{name:localStorage.getItem('cityGobbleName')||'You',emoji:'⭐',score:score,destroys:playerDestroys,me:true,radius:playerRadius,lives:lives,eliminated:lives<=0&&matchEnded}];
+  Object.keys(remotePlayers).forEach(function(id){var r=remotePlayers[id];list.push({name:r.name,emoji:'🌐',score:r.score||0,destroys:r.destroys||0,radius:r.radius||2,lives:r.lives})});
+  enemyHoles.forEach(function(e){list.push({name:e.name,emoji:e.emoji,score:e.score,destroys:e.destroys||0,bot:true,radius:e.radius,lives:e.lives,eliminated:e.eliminated,elimRank:e.elimRank})});
   return list;
 }
 function renderLobby(){
@@ -1467,10 +1495,10 @@ function renderLobby(){
 function updateRanking(){
   var list=finalStandings();
   $('rankList').innerHTML=list.map(function(p,i){
-    return '<div class="'+(p.me?'me':'')+'"'+(p.eliminated?' style="opacity:.55;text-decoration:line-through"':'')+'>'+(p.eliminated?'☠️':i===0?'👑':(i+1)+'.')+' '+p.emoji+' '+esc(p.name)+' — 🕳️'+p.radius.toFixed(1)+'m'+(p.lives!==undefined?' ❤️'+p.lives:'')+(p.eliminated?' OUT #'+(p.elimRank||i+1):'')+'</div>';
+    return '<div class="'+(p.me?'me':'')+'"'+(p.eliminated?' style="opacity:.55;text-decoration:line-through"':'')+'>'+(p.eliminated?'☠️':i===0?'👑':(i+1)+'.')+' '+p.emoji+' '+esc(p.name)+' — <b>'+finalScore(p)+'</b> · 💥'+(p.destroys||0)+' · 🕳️'+p.radius.toFixed(1)+'m'+(p.lives!==undefined?' ❤️'+p.lives:'')+(p.eliminated?' OUT #'+(p.elimRank||i+1):'')+'</div>';
   }).join('');
   if(playing&&list.length&&!list[0].eliminated){
-    if(lastLeader&&lastLeader!==list[0].name&&elapsed-lastLeaderAt>5){lastLeaderAt=elapsed;addUpdate('👑 New leader! '+list[0].emoji+' '+list[0].name+' is now No.1 ('+list[0].radius.toFixed(1)+' m)','leader')}
+    if(lastLeader&&lastLeader!==list[0].name&&elapsed-lastLeaderAt>5){lastLeaderAt=elapsed;addUpdate('👑 New leader! '+list[0].emoji+' '+list[0].name+' is now No.1 ('+finalScore(list[0])+' final pts)','leader')}
     lastLeader=list[0].name;
   }
 }
@@ -1498,7 +1526,7 @@ function joinRealtime(){
         r=remotePlayers[d.id]={hole:hole,label:label,pos:new THREE.Vector3(d.x,0,d.z),name:d.name,score:d.score,radius:d.radius,seen:Date.now()};
         addUpdate('🌐 '+d.name+' joined the room! A bot left to make space.','good');renderLobby();
       }
-      r.pos.set(d.x,0,d.z);r.name=d.name;r.score=d.score;r.radius=d.radius;r.seen=Date.now();
+      r.pos.set(d.x,0,d.z);r.name=d.name;r.score=d.score;r.destroys=d.destroys||0;r.radius=d.radius;r.seen=Date.now();
     });
     supaChannel.on('broadcast',{event:'chat'},function(msg){chatFeed('🌐 '+msg.payload.name+': '+msg.payload.emoji)});
     supaChannel.on('broadcast',{event:'kill'},function(msg){
@@ -1524,7 +1552,7 @@ function updateRemotes(dt){
       var d=Math.hypot(playerPos.x-r.pos.x,playerPos.z-r.pos.z);
       if(d<(r.radius||2)*0.85&&(r.radius||2)>playerRadius*1.12)loseLife({name:r.name});
       else if(d<playerRadius*0.85&&playerRadius>(r.radius||2)*1.15&&!r.deadCooldown){
-        r.deadCooldown=Date.now()+4000;gulp(true);addScore(600,true);grow((r.radius||2)*(r.radius||2)*0.22);invuln=2;killStreak++;
+        r.deadCooldown=Date.now()+4000;gulp(true);playerDestroys++;addScore(600,true);grow((r.radius||2)*(r.radius||2)*0.22);invuln=2;killStreak++;
         addUpdate('🕳️ YOU destroyed 🌐 '+r.name+'! +600'+(killStreak>=2?' · 🔥 '+killStreak+' kill streak!':''),'good');
         if(revengeName===r.name){addUpdate('🎯 REVENGE DONE! You swallowed '+r.name+' back!','good');revengeName=null}
         toast('🕳️ You destroyed 🌐 '+r.name+'! +600');
@@ -1586,8 +1614,10 @@ function inputVector(){
 }
 function canEat(obj,holeR){
   var u=obj.userData.obj;
-  return holeR>u.footprint*0.82;
+  /* hole DIAMETER vs object width: radius > footprint*0.72 fits (was 0.82, too strict) */
+  return holeR>u.footprint*0.72;
 }
+function eatReach(obj,holeR){return holeR*0.92+obj.userData.obj.footprint*0.38} /* overlap, not just centre */
 function startEating(obj,byPlayer,eater){
   var u=obj.userData.obj;if(u.state!=='idle')return;
   u.state='falling';u.fall=0;u.byPlayer=byPlayer;u.eater=eater||null;
@@ -1627,7 +1657,7 @@ function respawnObject(obj){
   }
   obj.position.y=u.baseY;obj.scale.set(u.baseScale||1,u.baseScale||1,u.baseScale||1);
   obj.rotation.x=0;obj.rotation.z=0;
-  u.state='idle';u.fall=0;u.vx=u.vz=u.vy=0;u.hop=0;u.tilt=0;u.wobble=0;obj.visible=true;
+  u.state='idle';u.fall=0;u.respawnTimer=0;u.vx=u.vz=u.vy=0;u.hop=0;u.tilt=0;u.wobble=0;obj.visible=true;
 }
 function updateObjects(dt){
   for(var i=0;i<objects.length;i++){
@@ -1660,8 +1690,14 @@ function updateObjects(dt){
           growBot(u.eater,(u.footprint*u.footprint*(u.type==='building'?0.3:0.13)+0.02)*0.38);
           u.eater.eatCooldown=Math.max(u.eater.eatCooldown||0,u.type==='building'?2.2:0.85);
         }
-        respawnObject(o);
+        /* eaten area stays EMPTY 20-30s — no sitting in one place farming points */
+        u.state='gone';u.respawnTimer=rand(20,30);o.visible=false;
       }
+      continue;
+    }
+    if(u.state==='gone'){
+      u.respawnTimer-=dt;
+      if(u.respawnTimer<=0)respawnObject(o);
       continue;
     }
     /* endless: far idle objects recycle into fresh city around the player */
@@ -1681,13 +1717,13 @@ function updateObjects(dt){
     var dx=o.position.x-playerPos.x,dz=o.position.z-playerPos.z;
     var d=Math.sqrt(dx*dx+dz*dz);
     var edible=canEat(o,playerRadius);
-    if(d<playerRadius*0.92&&edible){startEating(o,true);continue}
+    if(d<eatReach(o,playerRadius)&&edible){startEating(o,true);continue}
     /* suction ring: things on the edge tilt, shake and slide toward the hole */
     var reach=playerRadius*1.5+u.footprint*0.4;
     if(d<reach&&d>0.05){
       var strength=clamp(1-d/reach,0,1);
       if(edible){
-        var slide=strength*strength*14*dt;
+        var slide=(strength*strength*14+3)*dt;
         o.position.x-=dx/d*slide;o.position.z-=dz/d*slide;
       }
       u.tilt=Math.min(0.65,u.tilt+dt*2.2*strength);
@@ -1871,7 +1907,7 @@ function updateEnemies(dt,t){
     // eat objects it rolls over
     for(var i=0;i<objects.length;i++){
       var o=objects[i],u=o.userData.obj;
-      if(e.eatCooldown<=0&&u.state==='idle'&&canEat(o,e.radius)&&dist2(o.position.x,o.position.z,e.pos.x,e.pos.z)<Math.pow(e.radius*0.92,2)){
+      if(e.eatCooldown<=0&&u.state==='idle'&&canEat(o,e.radius)&&dist2(o.position.x,o.position.z,e.pos.x,e.pos.z)<Math.pow(eatReach(o,e.radius),2)){
         startEating(o,false,e);break;
       }
     }
@@ -1880,13 +1916,13 @@ function updateEnemies(dt,t){
     enemyHoles.forEach(function(o){
       if(o===e||!o.active||o.invuln>0)return;
       var d=Math.hypot(e.pos.x-o.pos.x,e.pos.z-o.pos.z);
-      if(elapsed>45&&d<e.radius*0.72&&e.radius>o.radius*1.25){e.score+=600;e.streak=(e.streak||0)+1;growBot(e,o.radius*0.35);e.eatCooldown=1.6;botRespawn(o,e.name,e.emoji);if(e.streak>=2&&!o.eliminated)addUpdate('🔥 '+e.emoji+' '+e.name+' is on a '+e.streak+' kill streak!','warn')}
+      if(elapsed>45&&d<e.radius*0.72&&e.radius>o.radius*1.25){e.score+=600;e.destroys=(e.destroys||0)+1;e.streak=(e.streak||0)+1;growBot(e,o.radius*0.35);e.eatCooldown=1.6;botRespawn(o,e.name,e.emoji);if(e.streak>=2&&!o.eliminated)addUpdate('🔥 '+e.emoji+' '+e.name+' is on a '+e.streak+' kill streak!','warn')}
     });
     var pd=Math.hypot(playerPos.x-e.pos.x,playerPos.z-e.pos.z);
-    if(pd<e.radius*0.85&&e.radius>playerRadius*1.12&&invuln<=0){if(loseLife(e)){e.score+=600;e.huntCooldown=45;growBot(e,playerRadius*0.2)}}
+    if(pd<e.radius*0.85&&e.radius>playerRadius*1.12&&invuln<=0){if(loseLife(e)){e.score+=600;e.destroys=(e.destroys||0)+1;e.huntCooldown=45;growBot(e,playerRadius*0.2)}}
     else if(pd<playerRadius*0.85&&playerRadius>e.radius*1.15&&invuln<=0&&e.invuln<=0){
       gulp(true);eatSound('person',2,true);addScore(600,true);grow(e.radius*e.radius*0.22);spawnParticles(e.pos.x,1.5,e.pos.z,34,0xffd54a,6,7);camShake=Math.min(1.2,camShake+0.5);
-      killStreak++;
+      killStreak++;playerDestroys++;updateHUD();
       toast('🕳️ You destroyed '+e.emoji+' '+e.name+'! +600'+(killStreak>=2?' · 🔥 '+killStreak+' streak':'' ));
       botRespawn(e,localStorage.getItem('cityGobbleName')||'You','⭐');
       if(killStreak>=2)addUpdate('🔥 YOU are on a '+killStreak+' kill streak!','good');
@@ -1959,9 +1995,9 @@ function animate(){
   if(!paused){
     updateDayNight(dt);
     if(playing){
-      elapsed+=dt;
-      matchLeft=Math.max(0,MATCH_SECONDS-elapsed);
-      if(matchLeft<=300&&!warned300){warned300=true;toast('⏱️ 5 minutes left! Biggest hole wins 🏆');addUpdate('⏱️ LAST 5 MINUTES! Biggest hole at time-up is No.1 — grow now!','warn');showBanner('⏱️ LAST 5 MINUTES!','Biggest hole wins 🏆')}
+      var lc2=liveClock();elapsed=lc2.into;matchLeft=lc2.left;
+      if(lc2.slot!==matchSlot){matchSlot=lc2.slot;endMatch('time')}
+      if(matchLeft<=300&&!warned300){warned300=true;toast('⏱️ 5 minutes left! Points + destroys win 🏆');addUpdate('⏱️ LAST 5 MINUTES! Most final points win — eat + destroy now!','warn');showBanner('⏱️ LAST 5 MINUTES!','Points + destroys win 🏆')}
       if(matchLeft<=60&&!warned60){warned60=true;toast('⏱️ Last 1 minute! Grow fast! 🔥');addUpdate('🔥 LAST 1 MINUTE! Eat everything!','warn');showBanner('🔥 LAST 1 MINUTE!','Grow fast!')}
       if(matchLeft<=10.5&&matchLeft>0){var cs=Math.ceil(matchLeft);if(cs!==lastCountSec){lastCountSec=cs;tone(cs<=3?880:660,cs<=3?880:660,0.14,'triangle',0.12);if(cs<=5)toast('⏱️ '+cs+'…')}}
       if(matchLeft<=0){updateHUD();endMatch('time')}
@@ -1989,17 +2025,17 @@ function animate(){
     trafficLights.forEach(function(bulbs,i){var phase=Math.floor(t/3.2+i)%3;bulbs.forEach(function(b,j){b.material.emissiveIntensity=j===phase?1.8:0.1})});
     fountains.forEach(function(j){j.rotation.y+=dt*1.6});
     waterMats.forEach(function(tx){tx.offset.x=(tx.offset.x+dt*0.035)%1});
-    rankTimer-=dt;if(rankTimer<=0){rankTimer=0.6;updateRanking()}
+    rankTimer-=dt;if(rankTimer<=0){rankTimer=0.6;updateRanking();if(!playing)updateHUD()}
     if(playing){chatTimer-=dt;if(chatTimer<=0){chatTimer=rand(7,15);var cb=pick(enemyHoles.filter(function(e){return e.active}));if(cb)chatFeed(cb.emoji+' '+cb.name+': '+pick(['😂','🔥 Watch out!','👏 Nice!','😱 So big!','🏆 I am coming!','🕳️ Hungry!']))}}
     broadcastTimer-=dt;
-    if(broadcastTimer<=0){broadcastTimer=0.22;if(supaChannel&&playing)supaChannel.send({type:'broadcast',event:'pos',payload:{id:myId,name:localStorage.getItem('cityGobbleName')||'Player',x:playerPos.x,z:playerPos.z,radius:playerRadius,score:score}})}
+    if(broadcastTimer<=0){broadcastTimer=0.22;if(supaChannel&&playing)supaChannel.send({type:'broadcast',event:'pos',payload:{id:myId,name:localStorage.getItem('cityGobbleName')||'Player',x:playerPos.x,z:playerPos.z,radius:playerRadius,score:score,destroys:playerDestroys,lives:lives}})}
     updatePeopleCars(dt,t);
     updateEnemies(dt,t);
     updateObjects(dt);
     updateEndless(dt);
     updateParticles(dt);
     updateDebris(dt);
-    drawMinimap();
+    minimapTimer-=dt;if(minimapTimer<=0){minimapTimer=0.12;drawMinimap()}
   }
   // camera follows, pulls back as the hole grows
   var back=39+playerRadius*2.9,height=45+playerRadius*3.1;
