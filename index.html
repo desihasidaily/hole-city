@@ -9,16 +9,16 @@
 <title>City Gobble 3D — Endless Hole</title>
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://desihasidaily.github.io/hole-city/">
-<meta name="description" content="Swallow the city, grow your hole, 20 lives, 30 minute live match, points + destroys decide the winner. Play free online.">
+<meta name="description" content="Swallow the city, grow your hole, 20 lives, 10 minute live match, points + destroys decide the winner. Play free online.">
 <meta name="keywords" content="hole game online, city gobble, endless hole game, io game, browser game free">
 <meta name="robots" content="index,follow">
-<meta property="og:title" content="City Gobble 3D — Endless Hole Game, 30 Minute PvP Match Online">
-<meta property="og:description" content="Swallow the city, grow your hole, 20 lives, 30 minute match, points + destroys win. Play free online.">
+<meta property="og:title" content="City Gobble 3D — Endless Hole Game, 10 Minute PvP Match Online">
+<meta property="og:description" content="Swallow the city, grow your hole, 20 lives, 10 minute match, points + destroys win. Play free online.">
 <meta property="og:url" content="https://desihasidaily.github.io/hole-city/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="City Gobble 3D — Endless Hole Game, 30 Minute PvP Match Online">
-<meta name="twitter:description" content="Swallow the city, grow your hole, 20 lives, 30 minute match, points + destroys win. Play free online.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"City Gobble 3D","url":"https://desihasidaily.github.io/hole-city/","description":"Swallow the city, grow your hole, 20 lives, 30 minute match, points + destroys win. Play free online.","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
+<meta name="twitter:title" content="City Gobble 3D — Endless Hole Game, 10 Minute PvP Match Online">
+<meta name="twitter:description" content="Swallow the city, grow your hole, 20 lives, 10 minute match, points + destroys win. Play free online.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"City Gobble 3D","url":"https://desihasidaily.github.io/hole-city/","description":"Swallow the city, grow your hole, 20 lives, 10 minute match, points + destroys win. Play free online.","applicationCategory":"GameApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -152,7 +152,7 @@ html.pseudo-fs{overflow:hidden}
   <div id="sizeBarWrap"><div id="sizeBar"></div></div>
 </div>
 
-<div class="hud" id="matchTimer"><div class="small" id="matchLabel">⏱️ LIVE MATCH — POINTS + DESTROYS WIN</div><b id="matchClock">30:00</b></div>
+<div class="hud" id="matchTimer"><div class="small" id="matchLabel">⏱️ LIVE MATCH — POINTS + DESTROYS WIN</div><b id="matchClock">10:00</b></div>
 
 <div class="hud" id="lives">
   <div class="small">LIVES</div>
@@ -179,11 +179,11 @@ html.pseudo-fs{overflow:hidden}
 <div class="overlay" id="startScreen">
   <div class="card">
     <h1>CITY <span>GOBBLE</span> 3D</h1>
-    <p class="sub">You are the hungry hole in an <b>endless city</b>. A new <b>live 30-minute match starts every 30 minutes — 48 matches a day</b>. You can join in the middle. When time ends, the winner is announced and the next match begins 🏆</p>
+    <p class="sub">You are the hungry hole in an <b>endless city</b>. A new <b>live 10-minute match starts every 10 minutes — 144 matches a day</b>. You can join in the middle. When time ends, the winner is announced and the next match begins 🏆</p>
     <div class="rules">
       <div class="rule"><b>🕳️ GROW</b>Eat small things first. Bigger hole = bigger food.</div>
       <div class="rule"><b>❤️ 20 LIVES</b>A bigger rival swallowing you costs 1 life.</div>
-      <div class="rule"><b>⏱️ LIVE 30 MIN</b>48 matches a day. Join anytime, mid-match too.</div>
+      <div class="rule"><b>⏱️ LIVE 10 MIN</b>144 matches a day. Join anytime, mid-match too.</div>
       <div class="rule"><b>🏆 WINNER</b>Final = Points + (Destroys × 10) + (Size × 20)</div>
       <div class="rule"><b>💥 DESTROY</b>Swallow rival holes to earn destroys.</div>
       <div class="rule"><b>🚫 NO FARMING</b>Eaten things stay gone 20–30 sec. Keep moving!</div>
@@ -213,7 +213,7 @@ html.pseudo-fs{overflow:hidden}
 <script>
 (function(){
 'use strict';
-var WORLD=116, START_R=1.6, MAX_R=26, MATCH_SECONDS=1800;
+var WORLD=116, START_R=1.6, MAX_R=26, MATCH_SECONDS=600;
 var scene,camera,renderer,sun,hemi,clock;
 var player,playerRim,playerSwirl,enemyHoles=[],objects=[],people=[],cars=[],lamps=[],trafficLights=[],fountains=[],waterMats=[];
 var remotePlayers={},supaChannel=null,myId='p'+Math.random().toString(36).slice(2,9),rankTimer=0,chatTimer=5,broadcastTimer=0,playerLabel=null;
@@ -239,8 +239,8 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function dist2(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return dx*dx+dz*dz}
 function fmtTime(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-/* Live match clock: a fresh 30-min match every 30 min = 48/day, same for everyone */
-function liveClock(){var now=Date.now(),slot=Math.floor(now/(MATCH_SECONDS*1000));return{slot:slot,into:(now-slot*MATCH_SECONDS*1000)/1000,left:MATCH_SECONDS-(now-slot*MATCH_SECONDS*1000)/1000,num:(slot%48)+1}}
+/* Live match clock: a fresh 10-min match every 10 min = 144/day, same for everyone */
+function liveClock(){var now=Date.now(),slot=Math.floor(now/(MATCH_SECONDS*1000));return{slot:slot,into:(now-slot*MATCH_SECONDS*1000)/1000,left:MATCH_SECONDS-(now-slot*MATCH_SECONDS*1000)/1000,num:(slot%144)+1}}
 /* Winner formula (example: 200pt/10d=300+size, 150pt/25d=400+size, 50pt/27d=320+size -> Player 2 wins) */
 function finalScore(p){return Math.round((p.score||0)+(p.destroys||0)*10+(p.radius||0)*20)}
 
@@ -1353,7 +1353,7 @@ function startGame(){
   localStorage.setItem('cityGobbleName',name);
   var lc=liveClock();matchSlot=lc.slot;clearTimeout(nextMatchTimer);
   score=0;playerDestroys=0;lives=20;level=1;elapsed=lc.into;killStreak=0;revengeName=null;lastLeader=null;playerMilestone=0;$('updateList').innerHTML='';$('danger').classList.remove('show');$('banner').classList.remove('show');combo=1;comboTimer=0;eaten=0;invuln=1.5;
-  matchLeft=lc.left;matchEnded=false;warned300=matchLeft<=300;warned60=matchLeft<=60;lastCountSec=-1;camShake=0;
+  matchLeft=lc.left;matchEnded=false;warned300=matchLeft<=180;warned60=matchLeft<=60;lastCountSec=-1;camShake=0;
   $('matchTimer').classList.remove('danger');
   playerPos.set(0,0,18);playerVel.set(0,0,0);bumpTimer=0;setPlayerRadius(START_R);
   objects.forEach(function(o){respawnObject(o)});
@@ -1361,7 +1361,7 @@ function startGame(){
   setLabel(playerLabel,'⭐ '+name,0xffc93d);renderLobby();updateRanking();
   $('startScreen').style.display='none';$('overScreen').style.display='none';
   playing=true;paused=false;$('pauseBtn').textContent='⏸ Pause';
-  toast('⏱️ Live Match #'+lc.num+'/48 — '+fmtTime(matchLeft)+' left! Points + destroys win 🏆');addUpdate('🏁 Joined Live Match #'+lc.num+' of 48 — winner announced when the clock ends','leader');
+  toast('⏱️ Live Match #'+lc.num+'/144 — '+fmtTime(matchLeft)+' left! Points + destroys win 🏆');addUpdate('🏁 Joined Live Match #'+lc.num+' of 144 — winner announced when the clock ends','leader');
   updateHUD();
 }
 function loseLife(enemy){
@@ -1463,7 +1463,7 @@ function growBot(e,amount){
   updateHoleVisual(e,e.radius);
 }
 function updateHUD(){
-  $('score').textContent=score.toLocaleString();var dtEl=$('destroyTxt');if(dtEl)dtEl.textContent=playerDestroys+' destroys';var ml=$('matchLabel');if(ml)ml.textContent='⏱️ LIVE MATCH #'+liveClock().num+'/48 — POINTS + DESTROYS WIN';var li=$('liveInfo');if(li&&!playing)li.textContent='🔴 LIVE NOW: Match #'+liveClock().num+' of 48 · '+fmtTime(liveClock().left)+' left · Join anytime!';
+  $('score').textContent=score.toLocaleString();var dtEl=$('destroyTxt');if(dtEl)dtEl.textContent=playerDestroys+' destroys';var ml=$('matchLabel');if(ml)ml.textContent='⏱️ LIVE MATCH #'+liveClock().num+'/144 — POINTS + DESTROYS WIN';var li=$('liveInfo');if(li&&!playing)li.textContent='🔴 LIVE NOW: Match #'+liveClock().num+' of 144 · '+fmtTime(liveClock().left)+' left · Join anytime!';
   $('level').textContent='Level '+level;
   $('time').textContent=fmtTime(elapsed);
   $('combo').textContent='x'+combo.toFixed(1);
@@ -1997,7 +1997,7 @@ function animate(){
     if(playing){
       var lc2=liveClock();elapsed=lc2.into;matchLeft=lc2.left;
       if(lc2.slot!==matchSlot){matchSlot=lc2.slot;endMatch('time')}
-      if(matchLeft<=300&&!warned300){warned300=true;toast('⏱️ 5 minutes left! Points + destroys win 🏆');addUpdate('⏱️ LAST 5 MINUTES! Most final points win — eat + destroy now!','warn');showBanner('⏱️ LAST 5 MINUTES!','Points + destroys win 🏆')}
+      if(matchLeft<=180&&!warned300){warned300=true;toast('⏱️ 3 minutes left! Points + destroys win 🏆');addUpdate('⏱️ LAST 3 MINUTES! Most final points win — eat + destroy now!','warn');showBanner('⏱️ LAST 3 MINUTES!','Points + destroys win 🏆')}
       if(matchLeft<=60&&!warned60){warned60=true;toast('⏱️ Last 1 minute! Grow fast! 🔥');addUpdate('🔥 LAST 1 MINUTE! Eat everything!','warn');showBanner('🔥 LAST 1 MINUTE!','Grow fast!')}
       if(matchLeft<=10.5&&matchLeft>0){var cs=Math.ceil(matchLeft);if(cs!==lastCountSec){lastCountSec=cs;tone(cs<=3?880:660,cs<=3?880:660,0.14,'triangle',0.12);if(cs<=5)toast('⏱️ '+cs+'…')}}
       if(matchLeft<=0){updateHUD();endMatch('time')}
