@@ -47,7 +47,7 @@ input::placeholder{color:rgba(255,255,255,.62)}
 #knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:0 5px 18px rgba(0,0,0,.3)}
 #flash{position:fixed;inset:0;z-index:8;pointer-events:none;background:radial-gradient(circle,transparent 35%,rgba(255,30,50,.62));opacity:0;transition:opacity .15s}
 @media(pointer:coarse){#joy{display:block}#minimap{width:92px;height:92px;bottom:18px}.rules{grid-template-columns:1fr 1fr 1fr}}
-@media(max-width:560px){#stats{min-width:154px;padding:8px 11px}#stats b{font-size:19px}#lives{padding:8px 11px}#hearts{display:none}#topBtns{top:92px}.card{padding:20px}.rule{font-size:11px}}
+@media(max-width:560px){#stats{min-width:154px;padding:8px 11px}#stats b{font-size:19px}#lives{padding:8px 11px}#hearts{font-size:8px;max-width:118px}#topBtns{top:92px}.card{padding:20px}.rule{font-size:11px}}
 
 #ranking{top:170px;right:12px;width:172px;background:rgba(10,18,32,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.65}
 #ranking h4{margin:0 0 5px;font-size:13px;letter-spacing:.6px}
@@ -87,7 +87,8 @@ html.pseudo-fs{overflow:hidden}
 #objCounter{display:none}
 #sizeBarWrap{height:6px;margin-top:4px}#sizeBar{transition:width .15s}
 #lives{top:10px;right:10px;padding:7px 11px;border-radius:13px}
-#livesNum{font-size:20px}#hearts{display:none}
+#livesNum{font-size:20px}#hearts{display:block;font-size:9px;letter-spacing:0;max-width:150px;line-height:1.45}
+#lives.lost{animation:lifeLost .55s ease}@keyframes lifeLost{0%{transform:scale(1.22);background:rgba(200,30,45,.85)}100%{transform:scale(1)}}
 #matchTimer{top:10px;padding:5px 16px;border-radius:14px}
 #matchTimer b{font-size:25px}#matchTimer .small{font-size:10px}
 #topBtns{top:82px;right:10px;gap:6px}#topBtns .btn{padding:7px 9px;font-size:12px;border-radius:10px}
@@ -456,11 +457,11 @@ function buildCity(){
   }
   buildDetailedMap();
   // props: each type placed only in its own zone
-  [[makeCone,22],[makeBench,26],[makeTree,40],[makeLamp,26],[makeHydrant,14],[makeBin,22],[makeSign,18],[makeStall,16]].forEach(function(spec){
+  [[makeCone,42],[makeBench,44],[makeTree,66],[makeLamp,42],[makeHydrant,24],[makeBin,42],[makeSign,30],[makeStall,28]].forEach(function(spec){
     for(var j=0;j<spec[1];j++){var m=spec[0]();placeObject(m,spotForType(m.userData.obj.type))}
   });
-  for(var c=0;c<18;c++)spawnCar(true);
-  for(var q=0;q<40;q++)spawnPerson(true);
+  for(var c=0;c<26;c++)spawnCar(true);
+  for(var q=0;q<56;q++)spawnPerson(true);
 }
 
 function flatPlane(w,d,color,x,z,y,opacity){
@@ -588,11 +589,11 @@ function sidewalkSpot(offset){
   offset=offset||7.6;
   for(var t=0;t<24;t++){
     var horiz=Math.random()<0.5,side=Math.random()<0.5?-1:1;
-    var roadC=Math.round(((horiz?playerPos.z:playerPos.x)+rand(-96,96))/32)*32;
-    var along=snapTo((horiz?playerPos.x:playerPos.z)+rand(-96,96),4);
+    var roadC=Math.round(((horiz?playerPos.z:playerPos.x)+(Math.random()+Math.random()-1)*64)/32)*32;
+    var along=snapTo((horiz?playerPos.x:playerPos.z)+(Math.random()+Math.random()-1)*72,4);
     if(roadDist(along)<11)along+=along>=Math.round(along/32)*32?12:-12; /* keep clear of crossings */
     var x=horiz?along:roadC+side*offset,z=horiz?roadC+side*offset:along;
-    if(dist2(x,z,playerPos.x,playerPos.z)<256)continue;      /* not on top of player */
+    if(dist2(x,z,playerPos.x,playerPos.z)<110)continue;      /* near, but not on top of player */
     if(occupied(x,z,3.2))continue;
     return{x:x,z:z,rot:horiz?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2),axis:horiz?'x':'z',side:side};
   }
@@ -601,12 +602,12 @@ function sidewalkSpot(offset){
 function parkSpot(){
   var parks=nearbyBlocks('park');
   for(var t=0;t<24&&parks.length;t++){
-    var b=parks[Math.floor(Math.pow(Math.random(),1.6)*Math.min(parks.length,8))];
+    var b=parks[Math.floor(Math.pow(Math.random(),1.6)*Math.min(parks.length,5))];
     var ox=snapTo(rand(-6.8,6.8),1.7),oz=snapTo(rand(-6.8,6.8),1.7);
     if(Math.abs(ox)<1.9)ox+=ox>=0?2.4:-2.4;                  /* keep paths clear */
     if(Math.abs(oz)<1.9)oz+=oz>=0?2.4:-2.4;
     var x=b.x+ox,z=b.z+oz;
-    if(dist2(x,z,playerPos.x,playerPos.z)<196)continue;
+    if(dist2(x,z,playerPos.x,playerPos.z)<110)continue;
     if(occupied(x,z,3.4))continue;
     return{x:x,z:z,rot:rand(0,6.28)};
   }
@@ -615,9 +616,9 @@ function parkSpot(){
 function marketSpot(){
   var mk=nearbyBlocks('market');
   for(var t=0;t<24&&mk.length;t++){
-    var b=mk[Math.floor(Math.pow(Math.random(),1.6)*Math.min(mk.length,6))];
+    var b=mk[Math.floor(Math.pow(Math.random(),1.6)*Math.min(mk.length,4))];
     var row=pick([-5,0,5]),x=b.x+pick([-4.5,-1.5,1.5,4.5]),z=b.z+row; /* hero stalls sit between instanced stalls */
-    if(dist2(x,z,playerPos.x,playerPos.z)<196)continue;
+    if(dist2(x,z,playerPos.x,playerPos.z)<110)continue;
     if(occupied(x,z,4.2))continue;
     return{x:x,z:z,rot:row<0?0:Math.PI};
   }
@@ -626,7 +627,7 @@ function marketSpot(){
 function parkingSpot(){
   var pk=nearbyBlocks('parking');
   for(var t=0;t<24&&pk.length;t++){
-    var b=pk[Math.floor(Math.pow(Math.random(),1.6)*Math.min(pk.length,6))];
+    var b=pk[Math.floor(Math.pow(Math.random(),1.6)*Math.min(pk.length,4))];
     var row=Math.random()<0.5?-4.8:4.8,x=b.x+pick([-6,-3,0,3,6]),z=b.z+row;
     if(occupied(x,z,4.4))continue;
     return{x:x,z:z,rot:row<0?0:Math.PI};
@@ -638,9 +639,9 @@ function buildingSpot(){
   types.forEach(function(tp){all=all.concat(nearbyBlocks(tp))});
   all.sort(function(a,b){return a.d-b.d});
   for(var t=0;t<30&&all.length;t++){
-    var b=all[Math.floor(Math.pow(Math.random(),1.8)*Math.min(all.length,14))];
+    var b=all[Math.floor(Math.pow(Math.random(),1.8)*Math.min(all.length,10))];
     var x=b.x+4.3,z=b.z;                                     /* hero building slot; instanced building uses x-3.6 */
-    if(dist2(x,z,playerPos.x,playerPos.z)<900)continue;
+    if(dist2(x,z,playerPos.x,playerPos.z)<576)continue;
     if(occupied(x,z,11))continue;
     return{x:x,z:z,rot:0};
   }
@@ -649,8 +650,8 @@ function buildingSpot(){
 }
 function laneSpot(){
   var horiz=Math.random()<0.5,dir=Math.random()<0.5?1:-1;
-  var roadC=Math.round(((horiz?playerPos.z:playerPos.x)+rand(-96,96))/32)*32;
-  var along=(horiz?playerPos.x:playerPos.z)+rand(-110,110);
+  var roadC=Math.round(((horiz?playerPos.z:playerPos.x)+(Math.random()+Math.random()-1)*64)/32)*32;
+  var along=(horiz?playerPos.x:playerPos.z)+(Math.random()+Math.random()-1)*80;
   var off=dir>0?3.1:-3.1;                                    /* left-hand traffic lane */
   return horiz?{x:along,z:roadC+off,horizontal:true,dir:dir,lane:roadC,rot:dir>0?Math.PI/2:-Math.PI/2}
               :{x:roadC+off,z:along,horizontal:false,dir:dir,lane:roadC,rot:dir>0?0:Math.PI};
@@ -896,7 +897,7 @@ function createEndlessCity(){
   var trees=[],lampsS=[],stallsS=[],carsS=[],grassPts=[],flowerPts=[],stonePts=[],leafPts=[];
   var tilePts=[],conePts=[],benchPts=[],binPts=[],signPts=[],puddlePts=[],slabPts=[],bayPts=[];
   function parkDetail(cx,cz){
-    [-6,-3,3,6].forEach(function(ox){[-6,-3,3,6].forEach(function(oz){trees.push({x:cx+ox,z:cz+oz,s:rr(0.85,1.25)})})});
+    [-6.4,-4.3,-2.2,2.2,4.3,6.4].forEach(function(ox){[-6.4,-4.3,-2.2,2.2,4.3,6.4].forEach(function(oz){trees.push({x:cx+ox,z:cz+oz,s:rr(0.8,1.2)})})});
     [[-4,-1.9,0],[4,-1.9,0],[-4,1.9,Math.PI],[4,1.9,Math.PI]].forEach(function(o){benchPts.push({x:cx+o[0],z:cz+o[1],rot:o[2]})});
     slabPts.push({x:cx,z:cz,sx:15.4,sz:15.4,color:0x4d8f45});        /* lawn, exactly block interior */
     slabPts.push({x:cx,z:cz,sx:15.4,sz:2.4,color:0xd8c9a3});         /* paths */
@@ -960,14 +961,24 @@ function createEndlessCity(){
       lampsS.push({x:rc-7.7,z:seg+8,rot:0});
       trees.push({x:seg+16,z:rc-7.9,s:rr(0.8,1.15)});
       trees.push({x:rc+7.9,z:seg+16,s:rr(0.8,1.15)});
+      trees.push({x:seg+8,z:rc+7.9,s:rr(0.75,1.05)});
+      trees.push({x:seg+24,z:rc+7.9,s:rr(0.75,1.05)});
+      trees.push({x:rc-7.9,z:seg+8,s:rr(0.75,1.05)});
+      trees.push({x:rc-7.9,z:seg+24,s:rr(0.75,1.05)});
       benchPts.push({x:seg+12,z:rc+7.7,rot:Math.PI});
       benchPts.push({x:seg+20,z:rc-7.7,rot:0});
+      benchPts.push({x:seg+16,z:rc+7.7,rot:Math.PI});
+      benchPts.push({x:rc+7.7,z:seg+16,rot:-Math.PI/2});
       binPts.push({x:seg+20,z:rc+7.7,rot:0});
       binPts.push({x:seg+12,z:rc-7.7,rot:0});
+      binPts.push({x:seg+16,z:rc-7.7,rot:0});
+      binPts.push({x:rc-7.7,z:seg+16,rot:0});
       signPts.push({x:rc+7.7,z:seg+12,rot:-Math.PI/2});
       signPts.push({x:rc-7.7,z:seg+20,rot:Math.PI/2});
       conePts.push({x:seg+14,z:rc-6.95,rot:0});
       conePts.push({x:rc+6.95,z:seg+18,rot:0});
+      conePts.push({x:seg+18,z:rc+6.95,rot:0});
+      conePts.push({x:rc-6.95,z:seg+14,rot:0});
       puddlePts.push({x:seg+16+rr(-3,3),z:rc+(R()<0.5?-4.6:4.6)});
     }
   }
@@ -1248,8 +1259,10 @@ function startGame(){
   updateHUD();
 }
 function loseLife(enemy){
-  if(invuln>0||!playing)return;
-  lives--;invuln=3.5;hurt();
+  if(invuln>0||!playing||matchEnded)return false;
+  lives=Math.max(0,lives-1);invuln=2.5;hurt();
+  updateHUD(); /* hearts + number change the same frame as elimination */
+  var lv=$('lives');lv.classList.remove('lost');void lv.offsetWidth;lv.classList.add('lost');
   var f=$('flash');f.style.opacity=1;setTimeout(function(){f.style.opacity=0},220);
   if(navigator.vibrate)navigator.vibrate(160);
   var lost=shrinkPlayer(0.55,1.1);              /* eaten = size drops hard, floor START_R */
@@ -1263,15 +1276,16 @@ function loseLife(enemy){
   playerPos.x=bestSpot.x;playerPos.z=bestSpot.z;playerVel.set(0,0,0);
   camShake=Math.min(1.2,camShake+0.7);spawnParticles(playerPos.x,1,playerPos.z,26,0xff5d6c,5,6);
   combo=1;
-  if(lives<=0){endMatch('lives')}
-  else toast('💥 '+(enemy&&enemy.name?enemy.name:'A rival')+' swallowed you! Size down to '+playerRadius.toFixed(1)+' m · '+lives+' lives left');
   updateHUD();updateRanking();
+  if(lives<=0){endMatch('lives')}
+  else toast('💥 '+(enemy&&enemy.name?enemy.name:'A rival')+' swallowed you! -1 LIFE · Size '+playerRadius.toFixed(1)+' m · '+lives+' lives left');
+  return true;
 }
 function finalStandings(){
   return roomPlayers().sort(function(a,b){return (b.radius-a.radius)||(b.score-a.score)});
 }
 function endMatch(reason){
-  if(matchEnded)return;matchEnded=true;playing=false;
+  if(matchEnded)return;matchEnded=true;playing=false;updateHUD();
   var list=finalStandings(),winner=list[0];
   var myRank=list.findIndex(function(p){return p.me})+1;
   $('overTitle').innerHTML=reason==='time'?'TIME UP! <span>🏆</span>':'ALL 20 LIVES <span>GONE!</span>';
@@ -1401,8 +1415,8 @@ function updateRemotes(dt){
     r.label.position.set(r.pos.x,3.4+(r.radius||2)*0.55,r.pos.z);
     if(playing&&invuln<=0){
       var d=Math.hypot(playerPos.x-r.pos.x,playerPos.z-r.pos.z);
-      if(d<(r.radius||2)*0.72&&(r.radius||2)>playerRadius*1.12)loseLife({name:r.name});
-      else if(d<playerRadius*0.72&&playerRadius>(r.radius||2)*1.22){gulp(true);addScore(600,true);grow((r.radius||2)*(r.radius||2)*0.22);toast('🕳️ You swallowed 🌐 '+r.name+'! +600');invuln=2}
+      if(d<(r.radius||2)*0.85&&(r.radius||2)>playerRadius*1.12)loseLife({name:r.name});
+      else if(d<playerRadius*0.85&&playerRadius>(r.radius||2)*1.15){gulp(true);addScore(600,true);grow((r.radius||2)*(r.radius||2)*0.22);toast('🕳️ You swallowed 🌐 '+r.name+'! +600');invuln=2}
     }
   });
 }
@@ -1539,7 +1553,7 @@ function updateObjects(dt){
     }
     /* endless: far idle objects recycle into fresh city around the player */
     var fdx=o.position.x-playerPos.x,fdz=o.position.z-playerPos.z;
-    if(fdx*fdx+fdz*fdz>44100){respawnObject(o);continue}
+    if(fdx*fdx+fdz*fdz>14400){respawnObject(o);continue} /* >120m: recycle close */
     /* knock physics: hopping / sliding after a shockwave, with bounce */
     if(u.hop>0||Math.abs(u.vx)>0.05||Math.abs(u.vz)>0.05){
       o.position.x+=u.vx*dt;o.position.z+=u.vz*dt;
@@ -1594,8 +1608,8 @@ function updatePeopleCars(dt,t){
     if(g.userData.obj.state!=='idle')return;
     /* endless wrap around player (288 = multiple of 32, lanes stay aligned) */
     var wdx=g.position.x-playerPos.x,wdz=g.position.z-playerPos.z;
-    if(wdx>150)g.position.x-=288;else if(wdx<-150)g.position.x+=288;
-    if(wdz>150)g.position.z-=288;else if(wdz<-150)g.position.z+=288;
+    if(wdx>112)g.position.x-=224;else if(wdx<-112)g.position.x+=224;
+    if(wdz>112)g.position.z-=224;else if(wdz<-112)g.position.z+=224;
     p.actTimer-=dt;
     var dx=g.position.x-playerPos.x,dz=g.position.z-playerPos.z,d=Math.hypot(dx,dz);
     var fleeing=d<playerRadius+5&&playerRadius>1.4;
@@ -1647,8 +1661,8 @@ function updatePeopleCars(dt,t){
     var g=c.group;
     if(g.userData.obj.state!=='idle')return;
     var wdx=g.position.x-playerPos.x,wdz=g.position.z-playerPos.z;
-    if(wdx>155)g.position.x-=288;else if(wdx<-155)g.position.x+=288;
-    if(wdz>155)g.position.z-=288;else if(wdz<-155)g.position.z+=288;
+    if(wdx>112)g.position.x-=224;else if(wdx<-112)g.position.x+=224;
+    if(wdz>112)g.position.z-=224;else if(wdz<-112)g.position.z+=224;
     if(c.parked)return;
     /* brake + honk when the hole is right ahead */
     var ahead=c.horizontal?(playerPos.x-g.position.x)*c.dir:(playerPos.z-g.position.z)*c.dir;
@@ -1746,8 +1760,8 @@ function updateEnemies(dt,t){
       if(elapsed>45&&d<e.radius*0.72&&e.radius>o.radius*1.25){e.score+=600;growBot(e,o.radius*0.35);e.eatCooldown=1.6;botRespawn(o,e.name)}
     });
     var pd=Math.hypot(playerPos.x-e.pos.x,playerPos.z-e.pos.z);
-    if(elapsed>120&&pd<e.radius*0.72&&e.radius>playerRadius*1.18&&invuln<=0){e.score+=600;e.huntCooldown=45;loseLife(e)}
-    else if(pd<playerRadius*0.72&&playerRadius>e.radius*1.22&&invuln<=0&&e.invuln<=0){
+    if(pd<e.radius*0.85&&e.radius>playerRadius*1.12&&invuln<=0){if(loseLife(e)){e.score+=600;e.huntCooldown=45;growBot(e,playerRadius*0.2)}}
+    else if(pd<playerRadius*0.85&&playerRadius>e.radius*1.15&&invuln<=0&&e.invuln<=0){
       gulp(true);eatSound('person',2,true);addScore(600,true);grow(e.radius*e.radius*0.22);spawnParticles(e.pos.x,1.5,e.pos.z,34,0xffd54a,6,7);camShake=Math.min(1.2,camShake+0.5);
       toast('🕳️ You swallowed '+e.emoji+' '+e.name+'! +600');
       botRespawn(e,localStorage.getItem('cityGobbleName')||'You');
