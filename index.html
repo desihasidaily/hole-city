@@ -2231,5 +2231,279 @@ updateBtns();
 })();
 </script>
 <nav id="seo-crosslinks" aria-label="More free tools and games" style="max-width:1120px;margin:24px auto;padding:14px 16px;text-align:center;font:14px system-ui,sans-serif;opacity:.92">More free: <a href="https://desihasidaily.github.io/">GOD AI</a> · <a href="https://desihasidaily.github.io/jyotirai/">JyotirAI</a> · <a href="https://desihasidaily.github.io/apk-test/">APK Test Lab</a> · <a href="https://desihasidaily.github.io/ai-civilization/">AI Civilization</a> · <a href="https://desihasidaily.github.io/mew-live/">MEW LIVE</a> · <a href="https://desihasidaily.github.io/auto-race-3d/">Auto Rickshaw Race 3D</a> · <a href="https://desihasidaily.github.io/hole-city/">City Gobble 3D</a></nav>
+<script>
+/* ===== Realism 6 auto quality (2026-12-28) =====
+   1 bevelled geometry (rounded-box replacement, prominent boxes)
+   2 PBR materials (roughness/metalness/env tuning, Lambert->Standard)
+   3 global illumination approx (bounce fill light opposite the sun)
+   4 surface imperfections (procedural noise roughness+bump)
+   5 volumetric light approx (additive light shafts)
+   6 depth of field approx (edge blur overlay, centre stays sharp)
+   Auto: FPS decides high/medium/low. ?noreal=1 off, ?real=high|med|low force.
+   Honest approx: no true GI solver / DOF postprocess (mobile cost). */
+(function(){
+  if(/[?&]noreal=1/.test(location.search))return;
+  var APP="hole-city";
+  var forced=(location.search.match(/[?&]real=(high|med|low)/)||[])[1]||null;
+  var stats={app:APP,level:1,levelName:"medium",fps:0,bevelled:0,pbr:0,converted:0,
+    imperfections:0,shafts:0,dof:false,gi:false,auto:!forced};
+  window["__realism_"+APP]=stats;
+  var level=forced==="high"?2:forced==="low"?0:1;
+  var bevelled=[],converted=[],tuned=[],geoCache={},matSeen=new WeakSet();
+  var bounce=null,shaftGroup=null,dofEl=null,noiseTex=null,origTone=null;
+  var fpsEMA=60,lastT=performance.now(),lastEval=0,lastPass=0,goodStreak=0,started=false;
+
+  function S(){return (typeof scene!=="undefined")?scene:null}
+  function C(){return (typeof camera!=="undefined")?camera:null}
+  function R(){return (typeof renderer!=="undefined")?renderer:null}
+
+  /* ---- 4: procedural imperfection texture (shared, tiny) ---- */
+  function makeNoise(){
+    if(noiseTex||typeof THREE==="undefined")return noiseTex;
+    var c=document.createElement("canvas");c.width=c.height=128;
+    var x=c.getContext("2d"),img=x.createImageData(128,128),seed=7;
+    function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    var grid=[];for(var i=0;i<256;i++)grid.push(rnd());
+    for(var py=0;py<128;py++)for(var px=0;px<128;px++){
+      var gx=px/16,gy=py/16,x0=Math.floor(gx)%16,y0=Math.floor(gy)%16,
+          x1=(x0+1)%16,y1=(y0+1)%16,fx=gx-Math.floor(gx),fy=gy-Math.floor(gy);
+      fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+      var v=grid[y0*16+x0]*(1-fx)*(1-fy)+grid[y0*16+x1]*fx*(1-fy)+
+            grid[y1*16+x0]*(1-fx)*fy+grid[y1*16+x1]*fx*fy;
+      v=0.72+0.28*v+(rnd()-0.5)*0.08;
+      var o=(py*128+px)*4,g=Math.max(0,Math.min(255,v*255));
+      img.data[o]=img.data[o+1]=img.data[o+2]=g;img.data[o+3]=255;
+    }
+    x.putImageData(img,0,0);
+    noiseTex=new THREE.CanvasTexture(c);
+    noiseTex.wrapS=noiseTex.wrapT=THREE.RepeatWrapping;noiseTex.repeat.set(2,2);
+    return noiseTex;
+  }
+
+  /* ---- 1: rounded (bevelled) box geometry ---- */
+  function roundedBox(w,h,d,r,seg){
+    var key=[w,h,d,r,seg].map(function(n){return n.toFixed(3)}).join(",");
+    if(geoCache[key])return geoCache[key];
+    var g=new THREE.BoxGeometry(w,h,d,seg,seg,seg),pos=g.attributes.position;
+    var ix=w/2-r,iy=h/2-r,iz=d/2-r,v=new THREE.Vector3(),cl=new THREE.Vector3();
+    for(var i=0;i<pos.count;i++){
+      v.fromBufferAttribute(pos,i);
+      cl.set(Math.max(-ix,Math.min(ix,v.x)),Math.max(-iy,Math.min(iy,v.y)),
+             Math.max(-iz,Math.min(iz,v.z)));
+      var diff=v.clone().sub(cl);
+      if(diff.lengthSq()>1e-9)v.copy(cl).add(diff.normalize().multiplyScalar(r));
+      pos.setXYZ(i,v.x,v.y,v.z);
+    }
+    g.computeVertexNormals();
+    geoCache[key]=g;return g;
+  }
+  function bevelPass(){
+    var sc=S();if(!sc)return;
+    var limit=level===2?600:level===1?250:0;
+    if(limit===0){restoreBevels();return}
+    if(bevelled.length>=limit)return;
+    var seg=level===2?2:1,ws=new THREE.Vector3();
+    sc.traverse(function(o){
+      if(bevelled.length>=limit)return;
+      if(!o.isMesh||o.isInstancedMesh||o.userData.__realBevel)return;
+      var g=o.geometry,p=g&&g.parameters;
+      if(!g||g.type!=="BoxGeometry"||!p)return;
+      var w=p.width,h=p.height,d=p.depth,mn=Math.min(w,h,d),mx=Math.max(w,h,d);
+      if(mn<0.2||mx>60)return;
+      var m=Array.isArray(o.material)?o.material[0]:o.material;
+      if(!m||m.transparent||m.isMeshBasicMaterial)return;
+      o.getWorldScale(ws);
+      var smin=Math.min(ws.x,ws.y,ws.z),smax=Math.max(ws.x,ws.y,ws.z);
+      if(smin<=0||smax/smin>1.6)return;
+      var r=Math.min(0.09*mn,0.22);
+      o.userData.__realBevel=true;o.userData.__realOrigGeo=g;
+      o.geometry=roundedBox(w,h,d,r,seg);
+      bevelled.push(o);
+    });
+    stats.bevelled=bevelled.length;
+  }
+  function restoreBevels(){
+    bevelled.forEach(function(o){
+      if(o.userData.__realOrigGeo)o.geometry=o.userData.__realOrigGeo;
+      o.userData.__realBevel=false;
+    });
+    bevelled=[];stats.bevelled=0;
+  }
+
+  /* ---- 2+4: PBR tuning + imperfections ---- */
+  function tuneMaterial(m){
+    if(!m||matSeen.has(m))return;
+    if(m.isMeshBasicMaterial||m.transparent)return;
+    if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){
+      matSeen.add(m);
+      var orig={roughness:m.roughness,metalness:m.metalness,
+        envMapIntensity:m.envMapIntensity,roughnessMap:m.roughnessMap||null,
+        bumpMap:m.bumpMap||null,bumpScale:m.bumpScale};
+      tuned.push({m:m,orig:orig});
+      var col=m.color?m.color.getHSL({h:0,s:0,l:0}):{s:0,l:0.5};
+      var greyish=col.s<0.18;
+      m.roughness=Math.max(0.38,Math.min(0.92,(orig.roughness==null?0.8:orig.roughness)));
+      m.metalness=greyish&&col.l>0.25&&col.l<0.8?Math.max(orig.metalness||0,0.35)
+                   :Math.min(orig.metalness||0,0.15);
+      m.envMapIntensity=1.15;
+      var emissive=m.emissive&&m.emissiveIntensity>0.4&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.05;
+      if(level>0&&!emissive&&!m.roughnessMap&&!m.map){
+        m.roughnessMap=makeNoise();
+        if(!m.bumpMap&&!m.normalMap){m.bumpMap=noiseTex;m.bumpScale=0.012}
+        stats.imperfections++;
+      }
+      m.needsUpdate=true;stats.pbr++;
+    }
+  }
+  function pbrPass(){
+    var sc=S();if(!sc)return;
+    sc.traverse(function(o){
+      if(!o.isMesh)return;
+      var mats=Array.isArray(o.material)?o.material:[o.material];
+      mats.forEach(function(m,idx){
+        if(m&&m.isMeshLambertMaterial&&!m.transparent&&level>0){
+          var std=new THREE.MeshStandardMaterial({
+            color:m.color?m.color.clone():0xffffff,map:m.map||null,
+            emissive:m.emissive?m.emissive.clone():0x000000,
+            roughness:0.82,metalness:0.02,side:m.side});
+          converted.push({o:o,idx:idx,orig:m});
+          if(Array.isArray(o.material))o.material[idx]=std;else o.material=std;
+          stats.converted++;tuneMaterial(std);
+        }else tuneMaterial(m);
+      });
+    });
+  }
+  function restorePbr(){
+    converted.forEach(function(c){
+      if(Array.isArray(c.o.material))c.o.material[c.idx]=c.orig;else c.o.material=c.orig;
+    });converted=[];stats.converted=0;
+    tuned.forEach(function(t){
+      t.m.roughness=t.orig.roughness;t.m.metalness=t.orig.metalness;
+      t.m.envMapIntensity=t.orig.envMapIntensity;
+      t.m.roughnessMap=t.orig.roughnessMap;t.m.bumpMap=t.orig.bumpMap;
+      t.m.bumpScale=t.orig.bumpScale;t.m.needsUpdate=true;
+      matSeen.delete(t.m);
+    });tuned=[];stats.pbr=0;stats.imperfections=0;
+  }
+
+  /* ---- 3: GI approx bounce light ---- */
+  function brightestSun(){
+    var sc=S(),best=null;
+    if(!sc)return null;
+    sc.traverse(function(o){
+      if(o.isDirectionalLight&&o!==bounce&&(!best||o.intensity>best.intensity))best=o;
+    });
+    return best;
+  }
+  function giUpdate(){
+    var sc=S();if(!sc)return;
+    if(level===0){if(bounce)bounce.visible=false;stats.gi=false;return}
+    if(!bounce){
+      bounce=new THREE.DirectionalLight(0xbcd8ff,0.16);
+      bounce.name="realismBounceGI";sc.add(bounce);sc.add(bounce.target);
+    }
+    var sun=brightestSun(),cam=C();
+    bounce.visible=true;stats.gi=true;
+    bounce.intensity=(level===2?0.24:0.15)*Math.min(1.4,sun?sun.intensity:1);
+    var cx=cam?cam.position.x:0,cz=cam?cam.position.z:0;
+    if(sun){
+      var dx=sun.position.x-cx,dz=sun.position.z-cz,len=Math.hypot(dx,dz)||1;
+      bounce.position.set(cx-dx/len*60,26,cz-dz/len*60);
+    }else bounce.position.set(cx-60,26,cz+40);
+    bounce.target.position.set(cx,0,cz);
+  }
+
+  /* ---- 5: volumetric shafts approx ---- */
+  function shaftsUpdate(){
+    var sc=S(),cam=C();if(!sc||!cam)return;
+    var want=level===2?5:level===1?3:0;
+    if(want===0){if(shaftGroup)shaftGroup.visible=false;stats.shafts=0;return}
+    if(!shaftGroup){
+      shaftGroup=new THREE.Group();shaftGroup.name="realismShafts";
+      for(var i=0;i<5;i++){
+        var geo=new THREE.CylinderGeometry(0.6,3.2,46,10,1,true);
+        var mat=new THREE.MeshBasicMaterial({color:0xfff3cf,transparent:true,
+          opacity:0.045,blending:THREE.AdditiveBlending,depthWrite:false,
+          side:THREE.DoubleSide,fog:false});
+        var mesh=new THREE.Mesh(geo,mat);
+        mesh.frustumCulled=false;mesh.renderOrder=40;
+        mesh.userData.__off=[(i-2)*16,0,((i*37)%23)-11];
+        shaftGroup.add(mesh);
+      }
+      sc.add(shaftGroup);
+    }
+    shaftGroup.visible=true;stats.shafts=want;
+    var fwd=new THREE.Vector3();cam.getWorldDirection(fwd);
+    var sun=brightestSun();
+    shaftGroup.children.forEach(function(mesh,i){
+      mesh.visible=i<want;
+      var o=mesh.userData.__off;
+      mesh.position.set(cam.position.x+fwd.x*55+o[0],20,
+                        cam.position.z+fwd.z*55+o[2]);
+      if(sun){
+        var dir=new THREE.Vector3(cam.position.x-sun.position.x,-46,
+                                  cam.position.z-sun.position.z).normalize();
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),dir);
+      }
+      mesh.material.opacity=level===2?0.05:0.035;
+    });
+  }
+
+  /* ---- 6: DOF approx edge blur + tone mapping ---- */
+  function dofUpdate(){
+    var r=R();
+    if(r&&origTone===null)origTone={tm:r.toneMapping,ex:r.toneMappingExposure};
+    if(r&&typeof THREE!=="undefined"&&THREE.ACESFilmicToneMapping!=null){
+      if(level>0){r.toneMapping=THREE.ACESFilmicToneMapping;
+        r.toneMappingExposure=Math.max(origTone.ex||1,1.04)}
+      else if(origTone){r.toneMapping=origTone.tm;r.toneMappingExposure=origTone.ex}
+    }
+    if(level===0){if(dofEl)dofEl.style.display="none";stats.dof=false;return}
+    if(!dofEl){
+      dofEl=document.createElement("div");
+      dofEl.setAttribute("aria-hidden","true");
+      dofEl.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:2;"+
+        "background:radial-gradient(ellipse at center,transparent 58%,rgba(10,16,28,.16) 100%);";
+      document.body.appendChild(dofEl);
+    }
+    var blur=level===2?2:1;
+    var mask="radial-gradient(ellipse at center,transparent 55%,black 92%)";
+    dofEl.style.display="block";
+    dofEl.style.backdropFilter="blur("+blur+"px)";
+    dofEl.style.webkitBackdropFilter="blur("+blur+"px)";
+    dofEl.style.maskImage=mask;dofEl.style.webkitMaskImage=mask;
+    stats.dof=true;
+  }
+
+  function applyLevel(n){
+    level=n;stats.level=n;
+    stats.levelName=n===2?"high":n===1?"medium":"low";
+    if(n===0){restoreBevels();restorePbr()}
+    else{pbrPass();bevelPass()}
+    giUpdate();shaftsUpdate();dofUpdate();
+  }
+
+  function tick(){
+    requestAnimationFrame(tick);
+    var now=performance.now(),dt=now-lastT;lastT=now;
+    if(dt>0&&dt<1000)fpsEMA=fpsEMA*0.95+(1000/dt)*0.05;
+    stats.fps=Math.round(fpsEMA);
+    if(!started){
+      if(S()&&C()&&R()&&typeof THREE!=="undefined"){started=true;applyLevel(level)}
+      return;
+    }
+    if(now-lastPass>4000){lastPass=now;
+      if(level>0){pbrPass();bevelPass()}giUpdate()}
+    shaftsUpdate();
+    if(forced||now-lastEval<2000)return;
+    lastEval=now;
+    if(fpsEMA<24&&level>0){goodStreak=0;applyLevel(level-1)}
+    else if(fpsEMA>52&&level<2){if(++goodStreak>=2){goodStreak=0;applyLevel(level+1)}}
+    else goodStreak=0;
+  }
+  requestAnimationFrame(tick);
+})();
+
+</script>
 </body>
 </html>
